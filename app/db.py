@@ -5932,15 +5932,23 @@ def get_kpis_gerencia(turno_filtro=None, fecha_str=None):
             "turno_codigo": turno_code
         })
 
-    cur_dia_all = conn.execute("""
-        SELECT COALESCE(SUM(cajas_conformes), 0) AS dia_caj,
+    cur_dia_by_lin = conn.execute("""
+        SELECT linea,
+               COALESCE(SUM(cajas_conformes), 0) AS dia_caj,
                COALESCE(SUM(cajas_mermas), 0) AS dia_mer
         FROM cortes_produccion
         WHERE DATE(timestamp)=?
-    """, (fecha_str,))
-    r_dia_all = cur_dia_all.fetchone()
-    total_cajas_dia = int(r_dia_all["dia_caj"] or 0)
-    total_mermas_dia = int(r_dia_all["dia_mer"] or 0)
+        GROUP BY linea
+    """, (fecha_str,)).fetchall()
+    cajas_dia_por_linea = {}
+    total_cajas_dia = 0
+    total_mermas_dia = 0
+    for r_dl in cur_dia_by_lin:
+        lin_k = normalizar_linea(r_dl["linea"])
+        c_val = int(r_dl["dia_caj"] or 0)
+        cajas_dia_por_linea[lin_k] = cajas_dia_por_linea.get(lin_k, 0) + c_val
+        total_cajas_dia += c_val
+        total_mermas_dia += int(r_dl["dia_mer"] or 0)
 
     # Sumar producción de cámara de L4 si supera los cortes registrados en el día
     cur_l4_dia = conn.execute("""
@@ -5949,14 +5957,11 @@ def get_kpis_gerencia(turno_filtro=None, fecha_str=None):
         WHERE linea='L4' AND DATE(timestamp)=?
     """, (fecha_str,)).fetchone()
     ok_l4_dia = int(cur_l4_dia["ok_dia"] or 0) if cur_l4_dia else 0
-    cur_l4_cortes_dia = conn.execute("""
-        SELECT COALESCE(SUM(cajas_conformes), 0) AS c
-        FROM cortes_produccion
-        WHERE linea='L4' AND DATE(timestamp)=?
-    """, (fecha_str,)).fetchone()
-    cortes_l4_dia = int(cur_l4_cortes_dia["c"] or 0) if cur_l4_cortes_dia else 0
+    cortes_l4_dia = int(cajas_dia_por_linea.get("L4", 0))
     if ok_l4_dia > cortes_l4_dia:
-        total_cajas_dia += (ok_l4_dia - cortes_l4_dia)
+        diff_l4 = ok_l4_dia - cortes_l4_dia
+        total_cajas_dia += diff_l4
+        cajas_dia_por_linea["L4"] = ok_l4_dia
 
     plan_ger = _cargar_plan_semanal(fecha_str=fecha_str)
     meta_total_cajas_dia = sum(
@@ -5964,8 +5969,24 @@ def get_kpis_gerencia(turno_filtro=None, fecha_str=None):
         for lc in lineas_config
     )
 
-    cat_global_dia = min(100.0, max(0.0, round((total_cajas_dia / meta_total_cajas_dia) * 100.0, 1) if meta_total_cajas_dia > 0 else 0.0))
-    cat_global_turno = min(100.0, max(0.0, round((total_cajas_t / meta_total_cajas_t) * 100.0, 1) if meta_total_cajas_t > 0 else 0.0))
+    # CAT Global (Turno y Día): topa cada línea al 100% de su propia meta antes de sumar,
+    # evitando que sobreproducción en una línea compense el faltante de otra.
+    cajas_cat_dia_cap = sum(
+        min(
+            float(cajas_dia_por_linea.get(lc["codigo"], 0)),
+            float(plan_ger.get("lineas", {}).get(lc["codigo"], {}).get("totales_cajas", {}).get(fecha_str, 0)),
+        )
+        for lc in lineas_config
+        if float(plan_ger.get("lineas", {}).get(lc["codigo"], {}).get("totales_cajas", {}).get(fecha_str, 0)) > 0
+    )
+    cajas_cat_turno_cap = sum(
+        min(float(h.get("cajas_turno") or 0), float(h.get("meta_cajas_turno") or 0))
+        for h in hubs
+        if float(h.get("meta_cajas_turno") or 0) > 0
+    )
+
+    cat_global_dia = min(100.0, max(0.0, round((cajas_cat_dia_cap / meta_total_cajas_dia) * 100.0, 1) if meta_total_cajas_dia > 0 else 0.0))
+    cat_global_turno = min(100.0, max(0.0, round((cajas_cat_turno_cap / meta_total_cajas_t) * 100.0, 1) if meta_total_cajas_t > 0 else 0.0))
 
     tf_up = str(turno_filtro or "").strip().upper()
     if tf_up in ("T1", "T2", "1", "2") or "MAÑANA" in tf_up or "TARDE" in tf_up:
