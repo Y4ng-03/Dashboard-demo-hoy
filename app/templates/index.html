@@ -6740,6 +6740,10 @@
 
         </button>
 
+        <button type="button" class="btn-action" onclick="abrirModalNuevaParadaManual()" style="background:#FEF3C7;color:#92400E;border:1px solid #F59E0B;font-weight:700;height:34px;padding:0 12px;border-radius:7px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;" title="Registrar demora o parada operativa en esta línea">
+          ⏱️ Registrar Parada
+        </button>
+
         <button id="btn-export-manual" class="btn-action" style="background:#FFFFFF;border:1px solid #CBD5E1;color:#002B49;font-weight:700;height:34px;display:inline-flex;align-items:center;gap:6px;" onclick="window.location.href='/api/powerbi/excel'" title="Descargar Reporte en Excel (.xlsx)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -16382,7 +16386,7 @@ async function guardarJustificacion(e) {
 
       cerrarModalParadas();
 
-      refreshDashboard().catch(e => console.warn(e));
+      refreshDashboard(true).catch(e => console.warn(e));
 
     } else {
       alert(data.error || 'No se pudo guardar la parada.');
@@ -16398,7 +16402,13 @@ async function guardarJustificacion(e) {
 
 function abrirModalNuevaParadaManual() {
 
-  prepararEdicionParada('', _horaLocalAhoraHM(), '', '', 'Operativa', '', 'Operador Línea 4');
+  const linAct = (typeof lineaActiva !== 'undefined' && lineaActiva && lineaActiva !== 'GERENCIA' && lineaActiva !== 'ALL')
+    ? lineaActiva
+    : 'L4';
+  const hdr = document.querySelector('#modal-parada .modal-header h3');
+  if (hdr) hdr.textContent = `⚠️ Documentación y Comentarios de Parada · ${linAct}`;
+
+  prepararEdicionParada('', _horaLocalAhoraHM(), '', '', 'Operativa', '', `Operador ${linAct}`);
 
   document.getElementById('just-parada-id').value = '';
   document.getElementById('just-duracion-min').value = '';
