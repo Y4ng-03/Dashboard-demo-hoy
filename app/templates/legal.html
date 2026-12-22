@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="description" content="Información legal, privacidad y política de cookies del sistema Dashboard 4.0 de Planta Minalba RP06." />
+  <title>{{ titulo }} · Dashboard 4.0 Planta Minalba</title>
+  <link rel="icon" type="image/x-icon" href="/static/favicon.ico?v=2" />
+  <style>
+    :root {
+      color-scheme: light only;
+      --bg: #f5f7fa;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --navy: #002B49;
+      --navy-hover: #003d66;
+      --accent: #0077B6;
+      --muted: #475569;
+      --border: rgba(15, 23, 42, 0.10);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 8px;
+      z-index: 100;
+      background: var(--navy);
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .skip-link:focus-visible {
+      left: 12px;
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    header {
+      background: var(--paper);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+    }
+
+    .header-inner {
+      max-width: 880px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--navy);
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .brand-logo {
+      height: 32px;
+      width: auto;
+      display: block;
+    }
+
+    nav[aria-label="Navegación legal"] {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .nav-link:hover {
+      background: #e2e8f0;
+    }
+
+    .nav-link:focus-visible,
+    .btn-back:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .nav-link[aria-current="page"] {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+
+    main {
+      flex: 1;
+      max-width: 880px;
+      width: 100%;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+
+    article.legal-card {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--navy);
+      border-radius: 12px;
+      padding: 28px 24px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--navy);
+      margin-bottom: 8px;
+      text-wrap: balance;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--navy);
+      margin: 20px 0 8px;
+      text-wrap: balance;
+    }
+
+    p,
+    li {
+      font-size: 14.5px;
+      color: #334155;
+      margin-bottom: 10px;
+      text-wrap: pretty;
+    }
+
+    ul {
+      padding-left: 20px;
+      margin-bottom: 12px;
+    }
+
+    code {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .back-row {
+      margin-top: 24px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 16px;
+      border-radius: 8px;
+      background: var(--navy);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .btn-back:hover {
+      background: var(--navy-hover);
+    }
+
+    footer {
+      text-align: center;
+      padding: 16px;
+      font-size: 12.5px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: var(--paper);
+    }
+
+    footer a {
+      color: var(--navy);
+      text-decoration: underline;
+    }
+  </style>
+</head>
+
+<body>
+  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+  <header>
+    <div class="header-inner">
+      <a href="/" class="brand">
+        <picture>
+          <source type="image/avif" srcset="/static/img/minalba_logo_legacy.avif?v=3" />
+          <source type="image/webp" srcset="/static/img/minalba_logo_legacy.webp?v=3" />
+          <img src="/static/img/minalba_logo_legacy.png?v=3" alt="Logo Planta Minalba" width="84" height="24" class="brand-logo" />
+        </picture>
+        <span>Dashboard 4.0 · Planta Minalba (RP06)</span>
+      </a>
+      <nav aria-label="Navegación legal">
+        <a href="/terminos" class="nav-link" {% if seccion == 'terminos' %}aria-current="page"{% endif %}>Términos</a>
+        <a href="/privacidad" class="nav-link" {% if seccion == 'privacidad' %}aria-current="page"{% endif %}>Privacidad</a>
+        <a href="/cookies" class="nav-link" {% if seccion == 'cookies' %}aria-current="page"{% endif %}>Cookies</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <article class="legal-card">
+      <h1>{{ titulo }}</h1>
+      <p class="subtitle">Última actualización: {{ fecha_doc }} · Sistema Corporativo Interno de Telemetría y Trazabilidad</p>
+
+      {% if seccion == 'terminos' %}
+      <h2>1. Objeto y Ámbito de Uso</h2>
+      <p>Dashboard 4.0 es una plataforma operativa interna para el monitoreo en tiempo real de líneas de producción (L1–L4), conciliación de cortes por talonario QR y trazabilidad de paradas en Planta Minalba San Pedro (RP06).</p>
+
+      <h2>2. Control de Acceso y Responsabilidades del Usuario</h2>
+      <ul>
+        <li>El acceso está restringido exclusivamente a personal autorizado mediante credenciales individuales con expiración absoluta de sesión (2 horas), expiración por inactividad y rotación periódica de identificador de sesión.</li>
+        <li>Cada usuario es responsable de mantener la confidencialidad de su contraseña y operar únicamente dentro de la línea y privilegios asignados por su rol (<code>operador</code>, <code>supervisor</code>, <code>gerencia</code>, <code>admin</code>).</li>
+        <li>Queda prohibida la alteración automatizada de parámetros, inyección de cargas fuera de formato o compartición de sesiones activas.</li>
+      </ul>
+
+      <h2>3. Integridad de Registros y Auditoría</h2>
+      <p>Toda acción crítica (inicios de sesión, cambios de estado de línea, conciliaciones, modificaciones del plan semanal, accesos denegados e intentos fuera de alcance) queda registrada en la bitácora persistente de auditoría de seguridad con sello temporal e IP origen.</p>
+
+      <h2>4. Disponibilidad y Limitación de Responsabilidad</h2>
+      <p>La plataforma depende de la conectividad local de red industrial y sensores en planta. Los indicadores mostrados asisten a la supervisión operativa sin sustituir los controles metrológicos certificados ni los procedimientos oficiales de seguridad industrial.</p>
+
+      {% elif seccion == 'privacidad' %}
+      <h2>1. Datos Tratados y Minimización</h2>
+      <p>Dashboard 4.0 recolecta exclusivamente los datos mínimos indispensables para la operación segura de planta:</p>
+      <ul>
+        <li>Identificador de usuario, nombre visible, rol operativo, línea asignada y hash criptográfico de contraseña (<code>scrypt</code>).</li>
+        <li>Eventos operativos de producción, paradas, talonarios QR y registros de auditoría de acceso (usuario, ruta, fecha/hora e IP interna).</li>
+        <li>No se utilizan rastreadores publicitarios de terceros ni se venden o ceden datos a entidades externas.</li>
+      </ul>
+
+      <h2>2. Seguridad y Conservación</h2>
+      <p>Los registros operativos se conservan en base de datos local con respaldo controlado. Las comunicaciones y sesiones emplean protección anti-CSRF, aislamiento Fetch Metadata, cabeceras CSP con nonce por petición y revocación inmediata en servidor al cerrar sesión o desactivar cuentas.</p>
+
+      <h2>3. Derechos de Rectificación y Acceso</h2>
+      <p>El personal o los supervisores pueden solicitar la actualización de cuentas o revisión de registros operativos a través de la administración de Planta Minalba (RP06).</p>
+
+      {% else %}
+      <h2>1. Cookies Estrictamente Necesarias</h2>
+      <ul>
+        <li><code>dashboard_session</code>: cookie de sesión firmada, <code>HttpOnly</code> y <code>SameSite=Lax</code> (con atributo <code>Secure</code> en HTTPS), indispensable para mantener la autenticación y la protección contra CSRF.</li>
+        <li><code>dashboard_cookie_consent</code>: almacena tu elección sobre preferencias opcionales de interfaz.</li>
+      </ul>
+
+      <h2>2. Almacenamiento Local de Preferencias</h2>
+      <p>Solo para mejorar la experiencia operativa en pantalla, el navegador puede recordar preferencias visuales locales (como filtros o vistas de línea) sin identificadores de seguimiento comercial.</p>
+
+      <h2>3. Cierre de Sesión y Limpieza</h2>
+      <p>Al cerrar sesión mediante <code>POST /logout</code>, el servidor revoca la versión de sesión en base de datos, elimina la cookie de sesión y envía <code>Clear-Site-Data: "cookies", "storage", "cache"</code>.</p>
+      {% endif %}
+
+      <div class="back-row">
+        <a href="/" class="btn-back">Volver al Dashboard</a>
+        <a href="/login" class="nav-link">Ir a Acceso</a>
+      </div>
+    </article>
+  </main>
+
+  <footer>
+    Empresas Polar · Planta Minalba San Pedro (RP06) ·
+    <a href="/terminos">Términos</a> ·
+    <a href="/privacidad">Privacidad</a> ·
+    <a href="/cookies">Cookies</a>
+  </footer>
+</body>
+
+</html>

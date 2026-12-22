@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: dashboard-demo-hoy
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: waitress-serve --host=0.0.0.0 --port=$PORT --threads=16 --chdir=app wsgi:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: SERVER_MODE
+        value: "1"
+      - key: WSGI_SKIP_BG_SERVICES
+        value: "1"

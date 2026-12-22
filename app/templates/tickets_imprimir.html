@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <script src="/static/js/auth_guard.js"></script>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Emisión e Impresión de Tickets QR (4½" × 4") · Planta Minalba San Pedro (RP06)</title>
+  <link rel="icon" type="image/png" href="/static/img/minalba_favicon.png?v=2"/>
+  <!-- Tipografía local del sistema (cumple CSP style-src 'self') -->
+  <style>
+    :root {
+      --bg: #F1F5F9;
+      --card-bg: #FFFFFF;
+      --text: #0F172A;
+      --text-muted: #64748B;
+      --polar-blue: #009EE3;
+      --polar-navy: #002B49;
+      --ticket-red: #C62828;
+      --border: #CBD5E1;
+      --ticket-w: 4.5in;
+      --ticket-h: 4.0in;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 50px;
+    }
+
+    /* BARRA DE HERRAMIENTAS SUPERIOR (NO SE IMPRIME) */
+    .toolbar-container {
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    }
+
+    .toolbar-header {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--polar-navy);
+      letter-spacing: -0.2px;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--polar-blue);
+      color: #FFFFFF;
+    }
+    .btn-primary:hover {
+      background: #0087C2;
+    }
+
+    .btn-success {
+      background: #059669;
+      color: #FFFFFF;
+    }
+    .btn-success:hover {
+      background: #047857;
+    }
+
+    .btn-outline {
+      background: #FFFFFF;
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover {
+      background: #F8FAFC;
+      border-color: #94A3B8;
+    }
+
+    /* CONTROLES DE GENERACIÓN */
+    .config-strip {
+      background: #F8FAFC;
+      border-top: 1px solid #E2E8F0;
+      padding: 10px 20px;
+    }
+
+    .config-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) auto;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .control-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+    }
+
+    .control-input, .control-select {
+      height: 36px;
+      padding: 5px 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: #FFFFFF;
+      outline: none;
+    }
+
+    .control-input:focus, .control-select:focus {
+      border-color: var(--polar-blue);
+      box-shadow: 0 0 0 2px rgba(0, 158, 227, 0.15);
+    }
+
+    /* CONTENEDOR DE TICKETS EN PANTALLA */
+    .tickets-container {
+      max-width: 1240px;
+      margin: 24px auto;
+      padding: 0 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    /* CONTENEDOR INDIVIDUAL (WRAPPER) */
+    .ticket-wrapper {
+      width: 4.5in;
+      max-width: 100%;
+      height: 4.0in;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       DISEÑO DEL TICKET FÍSICO OFICIAL (RÉPLICA EXACTA DE LA FOTO REAL)
+       MEDIDAS EXACTAS: 4½" (114.3mm) ANCHO × 4" (101.6mm) ALTO
+       ===================================================================== */
+    .ticket-sheet {
+      width: 100%;
+      height: 100%;
+      background: #FFFFFF;
+      border: 1px solid #64748B;
+      border-radius: 2px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+      display: flex;
+      position: relative;
+      overflow: hidden;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    /* 1. Borde de encuadernación lateral con orificios continuos de talonario */
+    .ticket-binding-edge {
+      width: 0.65in;
+      background: #F8FAFC;
+      border-right: 1.2px dashed #64748B;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      padding: 8px 0;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .punch-holes-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .punch-hole {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #E2E8F0;
+      border: 1px solid #94A3B8;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.12);
+    }
+
+    .punch-hole-square {
+      width: 10px;
+      height: 10px;
+      background: #E2E8F0;
+      border: 1px solid #94A3B8;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.12);
+      border-radius: 1px;
+    }
+
+    .grafibond-text {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-family: 'Courier New', monospace;
+      font-size: 5.2pt;
+      color: #64748B;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      margin: auto 0;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+
+    /* 2. Cuerpo del Ticket (Estructura idéntica al talonario Polar) */
+    .ticket-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 14px 8px 12px;
+      min-width: 0;
+      background: #FFFFFF;
+    }
+
+    /* Cabecera: Logo Pepsi, Empresa y Serial Rojo */
+    .ticket-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .pepsi-brand-block {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+    }
+
+    .pepsi-logo-img {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      object-fit: contain;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .pepsi-company-name {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #0F172A;
+      line-height: 1.15;
+    }
+
+    .pepsi-company-sub {
+      font-size: 9px;
+      font-weight: 700;
+      color: #1E293B;
+      line-height: 1.15;
+    }
+
+    .pepsi-company-rif {
+      font-size: 7.5px;
+      color: #475569;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .planta-name {
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #0F172A;
+      margin-top: 2px;
+    }
+
+    .ticket-serial-block {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .ticket-red-serial {
+      font-family: 'Courier Prime', 'Courier New', monospace;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--ticket-red);
+      letter-spacing: 1.5px;
+      line-height: 1;
+    }
+
+    /* Título Central */
+    .ticket-title-row {
+      text-align: center;
+      margin: 1px 0 3px 0;
+    }
+
+    .ticket-transfer-title {
+      font-size: 9px;
+      font-weight: 800;
+      color: #1E293B;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    /* Fila de Línea y Turnos */
+    .ticket-line-turnos-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 4px;
+      margin-bottom: 2px;
+    }
+
+    .ticket-line-title {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #0F172A;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .turnos-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5px;
+    }
+
+    .turno-check-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #1E293B;
+      line-height: 1;
+    }
+
+    .check-box-square {
+      width: 9.5px;
+      height: 9.5px;
+      border: 1.2px solid #0F172A;
+      display: inline-block;
+      border-radius: 1px;
+    }
+
+    /* Fila de Código, Producto y QR integrado */
+    .ticket-product-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 2px 0;
+    }
+
+    /* Casilla cuadrada oficial donde se aloja el QR dinámico */
+    .ticket-qr-frame {
+      width: 76px;
+      height: 76px;
+      border: 1.4px solid #0F172A;
+      border-radius: 2px;
+      background: #FFFFFF;
+      padding: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ticket-qr-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .product-meta-fields {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .meta-field-group {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .meta-field-lbl {
+      font-size: 8.5px;
+      font-weight: 800;
+      color: #334155;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .meta-field-val-code {
+      font-family: 'JetBrains Mono', 'Courier New', monospace;
+      font-size: 13px;
+      font-weight: 800;
+      color: #0F172A;
+    }
+
+    .meta-field-val-name {
+      font-size: 11px;
+      font-weight: 900;
+      color: #0F172A;
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+
+    /* Fila de Casillas Bordeadas: Fecha y Cajas por Paleta */
+    .ticket-boxes-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 3px 0;
+    }
+
+    .bordered-data-box {
+      border: 1.3px solid #0F172A;
+      border-radius: 2px;
+      padding: 3px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 25px;
+      background: #FFFFFF;
+    }
+
+    .box-title-lbl {
+      font-size: 8px;
+      font-weight: 800;
+      color: #1E293B;
+      text-transform: uppercase;
+    }
+
+    .box-inline-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 800;
+      color: #0F172A;
+    }
+
+    /* Bloque de Firmas y Validación */
+    .ticket-signatures-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3.5px;
+      margin-top: 2px;
+    }
+
+    .sig-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #1E293B;
+    }
+
+    .sig-row-line {
+      flex: 1;
+      border-bottom: 1px solid #1E293B;
+      margin-bottom: 2px;
+    }
+
+    .sig-time-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #1E293B;
+    }
+
+    .time-line-fill {
+      width: 100px;
+      border-bottom: 1px solid #1E293B;
+      display: inline-block;
+      margin: 0 4px;
+    }
+
+    .ampm-group-col {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      align-items: flex-end;
+    }
+
+    .ampm-item {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 8px;
+      font-weight: 700;
+    }
+
+    /* Pie: Indicador de Talón / Original */
+    .ticket-footer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 7.5px;
+      font-weight: 800;
+      color: #475569;
+      margin-top: 2px;
+      line-height: 1;
+    }
+
+    .ticket-watermark-original {
+      font-size: 8px;
+      font-weight: 900;
+      color: var(--ticket-red);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    /* =====================================================================
+       ESTILOS DE IMPRESIÓN PROFESIONAL (RESPONSIVE EN PAPEL)
+       MODO PREDETERMINADO: 4 TICKETS EXACTOS POR HOJA CARTA EN HORIZONTAL
+       Hoja Carta Paisaje: 11" x 8.5" (279.4mm x 215.9mm)
+       Cuadrícula 2 x 2: (4.5" x 2 = 9.0" ancho) x (4.0" x 2 = 8.0" alto)
+       ===================================================================== */
+    @media print {
+      @page {
+        size: letter landscape;
+        margin: 5mm 8mm;
+      }
+
+      html, body {
+        background: #FFFFFF !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .toolbar-container {
+        display: none !important;
+      }
+
+      /* -----------------------------------------------------------------
+         1. CUADRÍCULA 2x2 (4 POR HOJA - ORIENTACIÓN HORIZONTAL)
+         ----------------------------------------------------------------- */
+      .tickets-container.layout-grid2x2 {
+        display: grid !important;
+        grid-template-columns: 4.5in 4.5in !important;
+        grid-auto-rows: 4.0in !important;
+        column-gap: 8mm !important;
+        row-gap: 5mm !important;
+        justify-content: center !important;
+        align-content: center !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+        max-width: none !important;
+      }
+
+      .tickets-container.layout-grid2x2 .ticket-wrapper {
+        width: 4.5in !important;
+        height: 4.0in !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        margin: 0 !important;
+      }
+
+      .tickets-container.layout-grid2x2 .ticket-sheet {
+        border: 1px solid #000000 !important;
+        box-shadow: none !important;
+      }
+
+      /* Salto de página estricto cada 4 tickets */
+      .tickets-container.layout-grid2x2 .ticket-wrapper:nth-child(4n) {
+        page-break-after: always !important;
+        break-after: page !important;
+      }
+
+      /* -----------------------------------------------------------------
+         2. DISPOSICIÓN VERTICAL (1 COLUMNA / CONTINUO)
+         ----------------------------------------------------------------- */
+      .tickets-container.layout-vertical {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        gap: 8mm !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+      }
+
+      .tickets-container.layout-vertical .ticket-wrapper {
+        width: 4.5in !important;
+        height: 4.0in !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        margin: 0 0 6mm 0 !important;
+      }
+
+      .tickets-container.layout-vertical .ticket-wrapper:nth-child(2n) {
+        page-break-after: always !important;
+        break-after: page !important;
+      }
+
+      /* El último elemento nunca fuerza hoja en blanco */
+      .ticket-wrapper:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA DE CONFIGURACIÓN E IMPRESIÓN (OCULTA AL IMPRIMIR) -->
+  <div class="toolbar-container">
+    <div class="toolbar-header">
+      <div class="brand-wrap">
+        <img src="/static/img/minalba_logo.png" alt="Minalba" style="height:30px;width:auto;background:#FFFFFF;padding:5px 10px;border-radius:8px;border:1px solid #E5E7EB;object-fit:contain;"/>
+        <div>
+          <div class="brand-title">Emisión e Impresión de Tickets con QR</div>
+          <div class="brand-sub">Planta San Pedro (RP06) · Transferencias de Producto Terminado · Medida Oficial 4½" × 4"</div>
+        </div>
+      </div>
+      <div class="toolbar-actions">
+        <a href="/envolvedora?linea={{ linea_activa }}" class="btn btn-outline">
+          ← Volver a Envolvedora
+        </a>
+        <button type="button" class="btn btn-success" onclick="imprimirConFormato()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          Imprimir Tickets
+        </button>
+      </div>
+    </div>
+
+    <!-- PANEL DE CONTROL -->
+    <div class="config-strip">
+      <div class="config-inner">
+        <div class="control-group">
+          <label class="control-label">Línea de Envasado:</label>
+          <select id="cfg-linea" class="control-select" onchange="actualizarOpcionesLinea()" aria-label="Línea de envasado">
+            <option value="L1">Línea 1 (355ml)</option>
+            <option value="L2">Línea 2 (600ml / 1.5L)</option>
+            <option value="L3">Línea 3 (5 Litros)</option>
+            <option value="L4">Línea 4 (Sparkling)</option>
+          </select>
+        </div>
+
+        <div class="control-group" style="grid-column: span 2;">
+          <label class="control-label">Producto / SKU del Talonario:</label>
+          <select id="cfg-sku" class="control-select" aria-label="Producto o SKU del talonario">
+            <!-- Carga dinámica -->
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">Ticket Inicial Nº:</label>
+          <input type="number" id="cfg-desde" class="control-input" value="463601" min="1" max="999999999" aria-label="Número inicial de ticket"/>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">Disposición de Impresión:</label>
+          <select id="cfg-disposicion" class="control-select" onchange="cambiarDisposicion(this.value)" aria-label="Disposición de impresión">
+            <option value="grid2x2" selected>4 por Hoja (Cuadrícula 2×2 Horizontal 4½" × 4")</option>
+            <option value="vertical">Vertical (1 Columna Centrada)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">Cantidad a Generar:</label>
+          <select id="cfg-cantidad" class="control-select" aria-label="Cantidad de tickets a generar">
+            <option value="4">4 Tickets (1 Hoja)</option>
+            <option value="8" selected>8 Tickets (2 Hojas)</option>
+            <option value="12">12 Tickets (3 Hojas)</option>
+            <option value="16">16 Tickets (4 Hojas)</option>
+            <option value="20">20 Tickets (5 Hojas)</option>
+            <option value="40">40 Tickets (10 Hojas - Medio Talonario)</option>
+            <option value="80">80 Tickets (20 Hojas - Talonario Completo)</option>
+          </select>
+        </div>
+
+        <div>
+          <button type="button" class="btn btn-primary" onclick="generarLoteTickets()">
+            🔄 Generar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENEDOR DONDE SE RENDERIZAN LOS TICKETS -->
+  <main id="main-content" tabindex="-1">
+  <div class="tickets-container layout-grid2x2" id="tickets-container">
+    <div style="text-align:center;padding:40px;color:var(--text-muted);font-weight:600;width:100%;">
+      Generando vista previa de tickets con medidas oficiales 4½" × 4"...
+    </div>
+  </div>
+  </main>
+
+  <div id="cookie-consent-banner" role="region" aria-label="Aviso de cookies técnicas" class="toolbar-container" style="display:none;position:fixed;bottom:12px;left:12px;right:12px;top:auto;max-width:560px;margin:0 auto;z-index:9990;background:#0F172A;color:#F8FAFC;border:1px solid #334155;border-radius:12px;padding:12px 16px;box-shadow:0 12px 28px rgba(0,0,0,0.35);font-size:12px;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+    <span>Usamos cookies estrictamente técnicas para mantener tu sesión segura. <a href="/privacidad" style="color:#38BDF8;text-decoration:underline;">Privacidad</a> · <a href="/terminos" style="color:#38BDF8;text-decoration:underline;">Términos</a></span>
+    <button type="button" id="btn-cookie-ok" style="background:#0284C7;color:#FFF;border:none;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;">Entendido</button>
+  </div>
+  <script>
+    (function(){
+      try {
+        var b = document.getElementById('cookie-consent-banner');
+        if (b && !localStorage.getItem('minalba_cookie_consent_v1')) {
+          b.style.display = 'flex';
+          var btn = document.getElementById('btn-cookie-ok');
+          if (btn) btn.addEventListener('click', function(){
+            localStorage.setItem('minalba_cookie_consent_v1', '1');
+            b.style.display = 'none';
+          });
+        }
+      } catch(e) {}
+    })();
+  </script>
+
+  <div id="catalogo-skus-data" hidden>{{ (skus or []) | tojson }}</div>
+
+  <script>
+    const CATALOGO_COMPLETO = JSON.parse(document.getElementById('catalogo-skus-data')?.textContent || '[]');
+    let lineaActual = "{{ linea_activa or 'L2' }}";
+
+    function cambiarDisposicion(val) {
+      const container = document.getElementById('tickets-container');
+      container.classList.remove('layout-grid2x2', 'layout-vertical');
+      container.classList.add('layout-' + val);
+
+      const selectCant = document.getElementById('cfg-cantidad');
+      if (val === 'grid2x2') {
+        selectCant.innerHTML = `
+          <option value="4">4 Tickets (1 Hoja)</option>
+          <option value="8" selected>8 Tickets (2 Hojas)</option>
+          <option value="12">12 Tickets (3 Hojas)</option>
+          <option value="16">16 Tickets (4 Hojas)</option>
+          <option value="20">20 Tickets (5 Hojas)</option>
+          <option value="40">40 Tickets (10 Hojas)</option>
+          <option value="80">80 Tickets (20 Hojas)</option>
+        `;
+      } else {
+        selectCant.innerHTML = `
+          <option value="2">2 Tickets (1 Hoja)</option>
+          <option value="4" selected>4 Tickets (2 Hojas)</option>
+          <option value="6">6 Tickets (3 Hojas)</option>
+          <option value="8">8 Tickets (4 Hojas)</option>
+          <option value="10">10 Tickets (5 Hojas)</option>
+          <option value="20">20 Tickets (10 Hojas)</option>
+        `;
+      }
+      generarLoteTickets();
+    }
+
+    function imprimirConFormato() {
+      window.print();
+    }
+
+    function actualizarOpcionesLinea() {
+      const lin = document.getElementById('cfg-linea').value;
+      lineaActual = lin;
+      const selSku = document.getElementById('cfg-sku');
+      selSku.innerHTML = '';
+
+      const filtrados = CATALOGO_COMPLETO.filter(s => s.linea === lin);
+      filtrados.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.sku;
+        opt.textContent = `${s.sku} — ${s.descripcion} (${s.cajas_por_paleta} cj/pal)`;
+        opt.dataset.cajas = s.cajas_por_paleta;
+        opt.dataset.desc = s.descripcion;
+        selSku.appendChild(opt);
+      });
+
+      // Valores por defecto de numeración según línea (basados en talonarios oficiales)
+      const inputDesde = document.getElementById('cfg-desde');
+      if (lin === 'L1') inputDesde.value = "012851";
+      else if (lin === 'L2') inputDesde.value = "463601";
+      else if (lin === 'L3') inputDesde.value = "095723";
+      else if (lin === 'L4') inputDesde.value = "101001";
+    }
+
+    async function generarLoteTickets() {
+      const container = document.getElementById('tickets-container');
+      container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted);width:100%;">Generando códigos QR oficiales (4½" × 4")...</div>';
+
+      const linea = document.getElementById('cfg-linea').value;
+      const sku = document.getElementById('cfg-sku').value;
+      const desde = document.getElementById('cfg-desde').value;
+      const cantidad = document.getElementById('cfg-cantidad').value;
+
+      try {
+        const res = await fetch(`/api/tickets/generar?linea=${linea}&sku=${sku}&desde=${desde}&cantidad=${cantidad}`);
+        let data = null;
+        try {
+          data = await res.json();
+        } catch (jsonErr) {
+          console.error("Error al decodificar respuesta del servidor:", jsonErr);
+        }
+
+        if (!data || !data.success || !data.tickets) {
+          const errMsg = (data && data.error) ? data.error : `El servidor devolvió un error (código ${res.status}).`;
+          container.innerHTML = `<div style="color:#DC2626;background:#FEE2E2;border:1px solid #F87171;border-radius:8px;padding:16px;margin:20px auto;max-width:600px;text-align:center;font-weight:600;">
+            ${errMsg}
+          </div>`;
+          return;
+        }
+
+        container.innerHTML = '';
+        data.tickets.forEach(t => {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'ticket-wrapper';
+
+          wrapper.innerHTML = `
+            <div class="ticket-sheet">
+              <!-- 1. Borde de encuadernación lateral con orificios de talonario -->
+              <div class="ticket-binding-edge">
+                <div class="punch-holes-group">
+                  <div class="punch-hole"></div>
+                  <div class="punch-hole"></div>
+                  <div class="punch-hole"></div>
+                </div>
+
+                <div class="punch-hole-square"></div>
+
+                <div class="grafibond-text">
+                  VGHS-001090-F.L. TELEFONOS: (0212) 284.40.10 - 284.37.55 · AN ONE NEGRO
+                </div>
+
+                <div class="punch-holes-group">
+                  <div class="punch-hole"></div>
+                  <div class="punch-hole"></div>
+                  <div class="punch-hole"></div>
+                </div>
+              </div>
+
+              <!-- 2. Cuerpo del Ticket (Estructura idéntica al talonario Polar) -->
+              <div class="ticket-body">
+                <!-- Fila 1: Logo Pepsi, Empresa y Serial Rojo -->
+                <div class="ticket-header-row">
+                  <div class="pepsi-brand-block">
+                    <img src="/static/img/pepsi_logo.png" alt="Pepsi" class="pepsi-logo-img"/>
+                    <div>
+                      <div class="pepsi-company-name">Pepsi - Cola</div>
+                      <div class="pepsi-company-sub">Venezuela c.a.</div>
+                      <div class="pepsi-company-rif">RIF.: J-30137013-0</div>
+                      <div class="planta-name">Planta San Pedro</div>
+                    </div>
+                  </div>
+                  <div class="ticket-serial-block">
+                    <div class="ticket-red-serial">Nº ${t.numero_formateado}</div>
+                  </div>
+                </div>
+
+                <!-- Fila 2: Subtítulo Transferencias -->
+                <div class="ticket-title-row">
+                  <div class="ticket-transfer-title">Transferencias de Producto Terminado</div>
+                </div>
+
+                <!-- Fila 3: Línea y Turnos apilados verticalmente -->
+                <div class="ticket-line-turnos-row">
+                  <div class="ticket-line-title">${t.linea_nombre}</div>
+                  <div class="turnos-col">
+                    <div class="turno-check-item"><span class="check-box-square"></span> T1</div>
+                    <div class="turno-check-item"><span class="check-box-square"></span> T2</div>
+                    <div class="turno-check-item"><span class="check-box-square"></span> T3</div>
+                  </div>
+                </div>
+
+                <!-- Fila 4: Casilla de QR, Código y Producto -->
+                <div class="ticket-product-row">
+                  <div class="ticket-qr-frame" title="Escanear Ticket QR">
+                    <img src="${t.qr_svg}" alt="QR Ticket" class="ticket-qr-img"/>
+                  </div>
+                  <div class="product-meta-fields">
+                    <div class="meta-field-group">
+                      <span class="meta-field-lbl">CÓDIGO</span>
+                      <span class="meta-field-val-code">${t.codigo}</span>
+                    </div>
+                    <div class="meta-field-group">
+                      <span class="meta-field-lbl">PRODUCTO</span>
+                      <span class="meta-field-val-name" title="${t.descripcion}">${t.descripcion}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Fila 5: Casillas Bordeadas Fecha y Cajas -->
+                <div class="ticket-boxes-row">
+                  <div class="bordered-data-box">
+                    <span class="box-title-lbl">Fecha:</span>
+                    <span class="box-inline-val">_____/_____/____</span>
+                  </div>
+                  <div class="bordered-data-box">
+                    <span class="box-title-lbl">Cajas por Paletas</span>
+                    <span class="box-inline-val" style="font-size:12px;font-weight:900;">${t.cajas_por_paleta}</span>
+                  </div>
+                </div>
+
+                <!-- Fila 6: Firmas de Conformidad y Hora -->
+                <div class="ticket-signatures-block">
+                  <div class="sig-row">
+                    <span>Entregado Conforme:</span>
+                    <div class="sig-row-line"></div>
+                  </div>
+                  <div class="sig-row">
+                    <span>Recibido Conforme:</span>
+                    <div class="sig-row-line"></div>
+                  </div>
+                  <div class="sig-time-row">
+                    <div>
+                      <span>Hora:</span>
+                      <span class="time-line-fill"></span>
+                    </div>
+                    <div class="ampm-group-col">
+                      <div class="ampm-item">AM <span class="check-box-square"></span></div>
+                      <div class="ampm-item">PM <span class="check-box-square"></span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Fila 7: Marca de Talón y Original -->
+                <div class="ticket-footer-row">
+                  <span>&lt;</span>
+                  <span class="ticket-watermark-original">ORIGINAL</span>
+                </div>
+              </div>
+            </div>
+          `;
+          container.appendChild(wrapper);
+        });
+
+      } catch (err) {
+        console.error("Error generando tickets:", err);
+        container.innerHTML = `<div style="color:#DC2626;background:#FEE2E2;border:1px solid #F87171;border-radius:8px;padding:16px;margin:20px auto;max-width:600px;text-align:center;font-weight:600;">
+          Error al comunicarse con el servidor: ${err.message || err}
+        </div>`;
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const selLin = document.getElementById('cfg-linea');
+      if (selLin && lineaActual) selLin.value = lineaActual;
+      actualizarOpcionesLinea();
+      generarLoteTickets();
+    });
+  </script>
+<script>try { window.history.replaceState(null, '', window.location.pathname); } catch (e) {}</script>
+</body>
+</html>

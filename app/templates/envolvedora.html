@@ -1,0 +1,2928 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <script src="/static/js/auth_guard.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <!-- Shield de compatibilidad para extensiones de navegador (Urban VPN 200.js data-config) -->
+  <script data-config='{"config":{"properties":{"M_ID":"0","M_TYPE":"0"}}}'></script>
+  <script>
+    (function () {
+      var _native = (window.fetch && window.fetch.bind) ? window.fetch.bind(window) : null;
+      window._nativeFetch = _native;
+      function getCleanFetch() {
+        if (_native) return _native;
+        try {
+          var iframe = document.createElement('iframe');
+          iframe.style.display = 'none';
+          document.documentElement.appendChild(iframe);
+          var f = iframe.contentWindow.fetch.bind(window);
+          document.documentElement.removeChild(iframe);
+          _native = f;
+          return f;
+        } catch (e) {
+          return window.fetch.bind(window);
+        }
+      }
+      var _inflightGets = new Map();
+      window.safeFetch = function (input, init) {
+        var method = ((init && init.method) || 'GET').toUpperCase();
+        var f = _native || getCleanFetch();
+        if (method === 'GET' && typeof input === 'string') {
+          if (_inflightGets.has(input)) {
+            return _inflightGets.get(input).then(function (r) { return r.clone(); });
+          }
+          var p = Promise.resolve().then(function () { return f(input, init); }).finally(function () {
+            _inflightGets.delete(input);
+          });
+          _inflightGets.set(input, p);
+          return p.then(function (r) { return r.clone(); });
+        }
+        try {
+          return f(input, init);
+        } catch (e) {
+          return window.fetch(input, init);
+        }
+      };
+      window.debounce = function (fn, delayMs) {
+        var t = null;
+        return function () {
+          var ctx = this, args = arguments;
+          clearTimeout(t);
+          t = setTimeout(function () { fn.apply(ctx, args); }, delayMs || 250);
+        };
+      };
+    })();
+  </script>
+  <title>Envolvedora · Planta Minalba (RP06) · Empresas Polar</title>
+  <!-- Favicon Minalba -->
+  <link rel="icon" type="image/x-icon" href="/static/favicon.ico?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/img/minalba_favicon.png?v=2" />
+  <link rel="apple-touch-icon" href="/static/img/minalba_favicon.png?v=2" />
+  <link rel="stylesheet" href="/static/css/mobile_drawer.css?v=1" />
+  <!-- Tipografía local del sistema (cumple CSP style-src 'self') -->
+  <script src="/static/js/jsQR.js"></script>
+  <style>
+    /* QR MODAL Y ESCÁNER */
+    .qr-modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      backdrop-filter: blur(4px);
+    }
+
+    .qr-modal-card {
+      background: #111827;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 440px;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .qr-modal-header {
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-qr-close {
+      background: rgba(255, 255, 255, 0.15);
+      border: none;
+      color: #FFFFFF;
+      font-size: 16px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-video-wrapper {
+      position: relative;
+      width: 100%;
+      height: 320px;
+      background: #000000;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #qr-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .qr-target-box {
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      pointer-events: none;
+    }
+
+    .corner-tl,
+    .corner-tr,
+    .corner-bl,
+    .corner-br {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-color: #009EE3;
+      border-style: solid;
+    }
+
+    .corner-tl {
+      top: 0;
+      left: 0;
+      border-width: 3px 0 0 3px;
+    }
+
+    .corner-tr {
+      top: 0;
+      right: 0;
+      border-width: 3px 3px 0 0;
+    }
+
+    .corner-bl {
+      bottom: 0;
+      left: 0;
+      border-width: 0 0 3px 3px;
+    }
+
+    .corner-br {
+      bottom: 0;
+      right: 0;
+      border-width: 0 3px 3px 0;
+    }
+
+    .qr-laser-line {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: #EF4444;
+      box-shadow: 0 0 8px #EF4444;
+      animation: qrScanMove 2s infinite ease-in-out;
+    }
+
+    @keyframes qrScanMove {
+      0% {
+        top: 0;
+      }
+
+      50% {
+        top: 218px;
+      }
+
+      100% {
+        top: 0;
+      }
+    }
+
+    .qr-status-pill {
+      position: absolute;
+      bottom: 12px;
+      background: rgba(0, 0, 0, 0.75);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .qr-modal-footer {
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #1F2937;
+    }
+
+    .btn-qr-tool {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #FFFFFF;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-qr-tool.cancel {
+      background: #EF4444;
+      border-color: #DC2626;
+    }
+
+    .btn-scan-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      height: 48px;
+      background: linear-gradient(135deg, #002B49 0%, #009EE3 100%);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 800;
+      border: none;
+      border-radius: var(--radius-btn);
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 158, 227, 0.3);
+      transition: all 0.15s ease;
+      margin-bottom: 14px;
+    }
+
+    .btn-scan-trigger:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(0, 158, 227, 0.4);
+    }
+
+    .usb-scanner-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #059669;
+      background: #ECFDF5;
+      border: 1px solid #A7F3D0;
+      padding: 4px 10px;
+      border-radius: 12px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10B981;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulseGreen 1.6s infinite;
+    }
+
+    @keyframes pulseGreen {
+      0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      }
+
+      70% {
+        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+      }
+    }
+
+    .bottle-emoji {
+      height: 24px;
+      width: auto;
+      vertical-align: middle;
+      display: inline-block;
+      filter: drop-shadow(0 1px 2px rgba(0, 43, 73, 0.2));
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .bottle-emoji:hover {
+      transform: scale(1.2) rotate(-5deg);
+    }
+
+    :root {
+      /* Base Neutrals (DESIGN.md Canvas & Ink) */
+      --canvas: #F5F5F7;
+      --paper: #FFFFFF;
+      --surface-alt: #FAFAFA;
+      --hairline: #E5E5E5;
+      --hairline-subtle: #EFEFEF;
+      --ink: #0A0A0A;
+      --ink-muted: #737373;
+      --ink-faint: #A3A3A3;
+
+      /* Corporate Identity: Polar Navy & Polar Cyan */
+      --polar-navy: #002B49;
+      --polar-blue: #009EE3;
+      --polar-blue-light: #F0F9FF;
+      --polar-blue-border: #BAE6FD;
+      --dark-slate: #0A0A0A;
+      --card-bg: #FFFFFF;
+      --bg-body: #F5F5F7;
+      --text-main: #0A0A0A;
+      --text-sub: #525252;
+      --text-muted: #737373;
+      --border: #E5E5E5;
+      --green-ok: #10B981;
+      --green-bg: #ECFDF5;
+      --amber-warn: #F59E0B;
+      --amber-bg: #FFFBEB;
+      --red-nok: #E7000B;
+
+      /* Typography */
+      --font-main: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      /* Radii (DESIGN.md) */
+      --radius-card: 24px;
+      --radius-btn: 18px;
+      --radius-badge: 18px;
+      --radius-input: 18px;
+      --radius-nested: 12px;
+
+      /* Elevation */
+      --shadow-sm: 0 0 0 1px rgba(23, 23, 23, 0.05), 0 1px 3px rgba(0, 0, 0, 0.06), 0 4px 12px -2px rgba(0, 0, 0, 0.03);
+      --shadow-hover: 0 0 0 1px rgba(23, 23, 23, 0.08), 0 4px 12px rgba(0, 0, 0, 0.08), 0 12px 24px -4px rgba(0, 0, 0, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background: var(--canvas);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* TOPBAR */
+    .topbar {
+      background: rgba(0, 43, 73, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #FFFFFF;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 2px 12px rgba(0, 43, 73, 0.12);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .polar-logo-pill {
+      background: var(--polar-blue);
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      padding: 4px 10px;
+      border-radius: var(--radius-badge);
+      text-transform: uppercase;
+    }
+
+    .topbar-title {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .topbar-subtitle {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.75);
+      font-weight: 500;
+    }
+
+    .btn-dashboard-back {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      padding: 6px 14px;
+      border-radius: var(--radius-btn);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .btn-dashboard-back:hover {
+      background: var(--polar-blue);
+      border-color: var(--polar-blue);
+      transform: translateY(-1px);
+    }
+
+    /* CONTAINER */
+    .container {
+      max-width: 900px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* SELECTOR DE LÍNEA GRANDE */
+    .line-selector-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .line-tab-btn {
+      background: var(--paper);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-card);
+      padding: 12px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .line-tab-btn:hover {
+      border-color: var(--polar-blue);
+      background: var(--surface-alt);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .line-tab-btn.active {
+      border-color: var(--polar-blue);
+      background: var(--paper);
+      box-shadow: 0 0 0 2px var(--polar-blue), var(--shadow-hover);
+    }
+
+    .line-tab-code {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .line-tab-btn.active .line-tab-code {
+      color: var(--polar-blue);
+    }
+
+    .line-tab-desc {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-sub);
+      line-height: 1.2;
+    }
+
+    .line-tab-cap {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-family: var(--font-mono);
+    }
+
+    /* PANEL PRINCIPAL */
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-card);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.2s ease;
+    }
+
+    /* STATUS HEADER */
+    .status-summary-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .stat-pill {
+      background: var(--surface-alt);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-input);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--ink);
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-val small {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .stat-val.highlight {
+      color: var(--polar-blue);
+    }
+
+    /* FORM SECTION */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .form-select,
+    .form-input {
+      width: 100%;
+      height: 44px;
+      padding: 8px 14px;
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-input);
+      font-size: 14px;
+      font-family: var(--font-main);
+      color: var(--ink);
+      background: #F5F5F7;
+      outline: none;
+      transition: all 0.15s ease;
+    }
+
+    .form-select:focus,
+    .form-input:focus {
+      background: #FFFFFF;
+      border-color: var(--ink);
+      box-shadow: 0 0 0 2px rgba(10, 10, 10, 0.1);
+    }
+
+    /* MODO TOGGLE (INDIVIDUAL VS RANGO) */
+    .mode-switch-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .mode-btn {
+      padding: 10px 14px;
+      border: 1px solid var(--hairline);
+      background: var(--surface-alt);
+      border-radius: var(--radius-btn);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn:hover {
+      background: #FFFFFF;
+      border-color: #D4D4D4;
+    }
+
+    .mode-btn.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    /* TICKET INPUT BOX */
+    .tickets-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .ticket-input-field {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 1px;
+      color: var(--ink);
+      height: 52px;
+      border: 1.5px solid var(--hairline);
+      border-radius: var(--radius-input);
+      background: #F5F5F7;
+      transition: all 0.15s ease;
+    }
+
+    .ticket-input-field:focus {
+      background: #FFFFFF;
+      border-color: var(--polar-blue);
+      box-shadow: 0 0 0 3px rgba(0, 158, 227, 0.15);
+    }
+
+    .btn-quick-next {
+      background: var(--surface-alt);
+      border: 1px solid var(--hairline);
+      padding: 6px 12px;
+      border-radius: var(--radius-btn);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      margin-top: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-quick-next:hover {
+      background: #E5E5E5;
+      transform: translateY(-1px);
+    }
+
+    /* PREVISUALIZACIÓN EN VIVO (JAVIER'S REQUIREMENT) */
+    .calc-preview-card {
+      background: linear-gradient(135deg, #002B49 0%, #083E68 100%);
+      color: #FFFFFF;
+      border-radius: var(--radius-card);
+      padding: 18px 20px;
+      margin: 18px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 8px 24px rgba(0, 43, 73, 0.2);
+    }
+
+    .calc-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+      padding-bottom: 10px;
+    }
+
+    .calc-badge-time {
+      font-size: 11px;
+      background: rgba(0, 158, 227, 0.25);
+      border: 1px solid var(--polar-blue);
+      padding: 4px 10px;
+      border-radius: var(--radius-badge);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .calc-numbers-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      text-align: center;
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    .calc-item {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-nested);
+      padding: 10px 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .calc-item-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      color: #BAE6FD;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .calc-item-val {
+      font-size: 20px;
+      font-weight: 900;
+      margin-top: 2px;
+      font-family: var(--font-mono);
+    }
+
+    .calc-item-val.green {
+      color: #34D399;
+    }
+
+    .calc-item-val.blue {
+      color: #38BDF8;
+    }
+
+    /* BOTÓN GIGANTE DE REGISTRO */
+    .btn-submit-corte {
+      width: 100%;
+      min-height: 52px;
+      padding: 12px 18px;
+      background: linear-gradient(135deg, #002B49 0%, #0284C7 100%);
+      color: #FFFFFF;
+      border: none;
+      border-radius: var(--radius-btn);
+      font-size: clamp(0.875rem, 0.8rem + 0.4vw, 0.96rem);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 4px 14px rgba(0, 43, 73, 0.22);
+      transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .btn-submit-corte:hover {
+      background: linear-gradient(135deg, #003a61 0%, #0369A1 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(0, 43, 73, 0.28);
+    }
+
+    .btn-submit-corte:active {
+      transform: translateY(1px);
+    }
+
+    .btn-submit-corte:disabled {
+      background: #A3A3A3;
+      box-shadow: none;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* HISTORIAL DE TICKETS RECIENTES */
+    .recent-tickets-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 10px;
+    }
+
+    .recent-tickets-table th {
+      background: var(--surface-alt);
+      color: var(--ink-muted);
+      font-weight: 700;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--hairline);
+      text-align: left;
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: 0.05em;
+    }
+
+    .recent-tickets-table td {
+      padding: 12px;
+      border-bottom: 1px solid var(--hairline-subtle);
+      color: var(--text-sub);
+    }
+
+    .recent-tickets-table tr:hover td {
+      background: var(--surface-alt);
+    }
+
+    /* TOAST FEEDBACK */
+    .toast-msg {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--ink);
+      color: #FAFAFA;
+      padding: 12px 22px;
+      border-radius: var(--radius-badge);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      z-index: 1000;
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      border-left: 4px solid var(--green-ok);
+      max-width: 90%;
+    }
+
+    .toast-msg.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .line-tab-btn.is-unscheduled {
+      opacity: 0.48;
+      background: #f1f5f9 !important;
+      border: 1.5px dashed #cbd5e1 !important;
+      color: #64748b !important;
+      cursor: not-allowed !important;
+      box-shadow: none !important;
+      transform: none !important;
+    }
+
+    .line-tab-btn.is-unscheduled .line-tab-desc {
+      color: #94a3b8 !important;
+    }
+
+    .env-op-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .env-pico-grid {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .env-desktop-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bottle-emoji {
+      height: 20px;
+      width: auto !important;
+      object-fit: contain;
+      vertical-align: middle;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .env-row-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .btn-env-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #002B49;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .btn-env-icon.edit {
+      color: #0284c7;
+      border-color: #bae6fd;
+      background: #f0f9ff;
+    }
+
+    .btn-env-icon.edit:hover {
+      background: #e0f2fe;
+    }
+
+    .btn-env-icon.del {
+      color: #dc2626;
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+
+    .btn-env-icon.del:hover {
+      background: #fee2e2;
+    }
+
+    dialog.env-edit-dialog {
+      margin: auto;
+      padding: 0;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      width: min(460px, 94dvw);
+      max-height: 90dvh;
+      background: #ffffff;
+      box-shadow: 0 20px 44px rgba(0, 43, 73, 0.28);
+      overflow: hidden;
+    }
+
+    dialog.env-edit-dialog::backdrop {
+      background: rgba(0, 26, 46, 0.55);
+      backdrop-filter: blur(2px);
+    }
+
+    .env-edit-head {
+      background: #002B49;
+      color: #ffffff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .env-edit-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      max-height: 70dvh;
+    }
+
+    .env-edit-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .env-edit-foot {
+      padding: 12px 16px;
+      border-top: 1px solid #e2e8f0;
+      background: #f8fafc;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    @media (max-width: 900px) {
+      .topbar {
+        padding: 10px 14px !important;
+        gap: 10px;
+      }
+
+      .env-desktop-actions {
+        display: none !important;
+      }
+
+      .topbar-subtitle {
+        display: none;
+      }
+
+      .topbar-title {
+        font-size: 16px !important;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 12px 10px 24px !important;
+      }
+
+      .card {
+        padding: 14px 12px !important;
+      }
+
+      .line-selector-strip {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+
+      .mode-switch-group {
+        grid-template-columns: 1fr !important;
+      }
+
+      .tickets-row,
+      .env-op-grid,
+      .env-pico-grid {
+        grid-template-columns: 1fr !important;
+      }
+
+      .calc-row-top {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 8px;
+      }
+
+      .calc-numbers-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+
+      .calc-item {
+        padding: 8px 4px;
+      }
+
+      .calc-item-lbl {
+        font-size: 9px;
+      }
+
+      .calc-item-val {
+        font-size: 15px;
+      }
+
+      .status-summary-bar {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .status-summary-bar .stat-pill {
+        grid-column: 1 / -1 !important;
+        min-width: 0;
+      }
+
+      .card, .container {
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: hidden;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- MENÚ MÓVIL DESLIZABLE (<dialog> Navigation Drawer) -->
+  <dialog class="Drawer" id="drawer" aria-label="Menú de navegación">
+    <div class="Drawer-scroller">
+      <nav class="Drawer-sheet">
+        <div class="Drawer-header">
+          <div class="Drawer-brand">
+            <img src="/static/img/minalba_logo_legacy.png?v=3" alt="Minalba" />
+            <div>
+              <div class="Drawer-brand-text">Planta Minalba</div>
+              <div class="Drawer-brand-sub">RP06 · San Pedro</div>
+            </div>
+          </div>
+          <button type="button" class="Drawer-close" id="drawer-close" aria-label="Cerrar menú" autofocus>✕</button>
+        </div>
+        <div class="Drawer-body">
+          {% if not es_solo_envolvedora %}
+          <div>
+            <div class="Drawer-section-title">Módulos del Sistema</div>
+            <ul class="Drawer-list">
+              <li><a class="Drawer-link" href="/gerencia">📊 Dashboard General</a></li>
+              <li><a class="Drawer-link is-active" href="/envolvedora">📦 Envolvedora</a></li>
+              <li><a class="Drawer-link" href="/sinoptico">🖥️ Sinóptico PLC</a></li>
+              <li><a class="Drawer-link" href="/camara">📷 Cámara Baumer L4</a></li>
+            </ul>
+          </div>
+          {% endif %}
+          <div>
+            <div class="Drawer-section-title">Seleccionar Línea</div>
+            <ul class="Drawer-list">
+              <li><button type="button" class="Drawer-link" onclick="cambiarLinea('L1'); window.closeMobileDrawer && window.closeMobileDrawer();">Línea 1 · 355ml</button></li>
+              <li><button type="button" class="Drawer-link" onclick="cambiarLinea('L2'); window.closeMobileDrawer && window.closeMobileDrawer();">Línea 2 · 600ml / 1.5L</button></li>
+              <li><button type="button" class="Drawer-link" onclick="cambiarLinea('L3'); window.closeMobileDrawer && window.closeMobileDrawer();">Línea 3 · 5 Litros</button></li>
+              <li><button type="button" class="Drawer-link" onclick="cambiarLinea('L4'); window.closeMobileDrawer && window.closeMobileDrawer();">Línea 4 · Sparkling</button></li>
+            </ul>
+          </div>
+          <div>
+            <div class="Drawer-section-title">Sesión</div>
+            <ul class="Drawer-list">
+              <li><button type="button" class="Drawer-link" style="color:#b91c1c;" onclick="cerrarSesionEnv()">🚪 Cerrar Sesión</button></li>
+            </ul>
+          </div>
+        </div>
+        <div class="Drawer-footer">
+          <span>Empresas Polar · Dashboard 4.0</span>
+        </div>
+      </nav>
+    </div>
+  </dialog>
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <button type="button" class="mobile-menu-btn mobile-menu-btn--dark" id="drawer-open" aria-label="Abrir menú" aria-expanded="false" aria-controls="drawer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <line x1="4" y1="6" x2="20" y2="6"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+      </button>
+      <img src="/static/img/minalba_logo_legacy.png?v=3" alt="Minalba"
+        style="height:32px;width:auto;border-radius:8px;background:#FFFFFF;padding:4px 9px;box-shadow:0 2px 8px rgba(0,0,0,0.22);vertical-align:middle;object-fit:contain;" />
+      <div>
+        <div class="topbar-title">Envolvedora</div>
+        <div class="topbar-subtitle">Planta Minalba San Pedro (RP06) · Registro de Tickets</div>
+      </div>
+    </div>
+    <div class="env-desktop-actions">
+      {% if not es_solo_envolvedora %}
+      <a href="/sinoptico" class="btn-dashboard-back">
+        Sinóptico PLC
+      </a>
+      <a href="/" class="btn-dashboard-back">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7"></rect>
+          <rect x="14" y="3" width="7" height="7"></rect>
+          <rect x="14" y="14" width="7" height="7"></rect>
+          <rect x="3" y="14" width="7" height="7"></rect>
+        </svg>
+        Dashboard General
+      </a>
+      {% else %}
+      <button type="button" class="btn-dashboard-back" onclick="cerrarSesionEnv()">
+        🚪 Cerrar Sesión
+      </button>
+      {% endif %}
+    </div>
+  </header>
+
+  <main id="main-content" class="container" tabindex="-1">
+
+    <!-- SELECTOR DE LÍNEA -->
+    <div>
+      <div
+        style="font-size:11px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">
+        1. Seleccione la Línea de Envasado:
+      </div>
+      <div class="line-selector-strip">
+        <button class="line-tab-btn" id="btn-lin-L1" onclick="cambiarLinea('L1')">
+          <span class="line-tab-code" style="display:inline-flex;align-items:center;gap:4px;">
+            <img src="/static/img/botella_l1_icon.png" class="bottle-emoji" alt="L1" /> L1
+          </span>
+          <span class="line-tab-desc">355ml</span>
+        </button>
+        <button class="line-tab-btn" id="btn-lin-L2" onclick="cambiarLinea('L2')">
+          <span class="line-tab-code" style="display:inline-flex;align-items:center;gap:4px;">
+            <img src="/static/img/botella_l2_icon.png" class="bottle-emoji" alt="L2" /> L2
+          </span>
+          <span class="line-tab-desc">600ml / 1.5L</span>
+        </button>
+        <button class="line-tab-btn" id="btn-lin-L3" onclick="cambiarLinea('L3')">
+          <span class="line-tab-code" style="display:inline-flex;align-items:center;gap:4px;">
+            <img src="/static/img/botella_l3_icon.png" class="bottle-emoji" alt="L3" /> L3
+          </span>
+          <span class="line-tab-desc">5 Litros</span>
+        </button>
+        <button class="line-tab-btn active" id="btn-lin-L4" onclick="cambiarLinea('L4')">
+          <span class="line-tab-code" style="display:inline-flex;align-items:center;gap:4px;">
+            <img src="/static/img/botella_l4_icon.png" class="bottle-emoji" alt="L4" /> L4
+          </span>
+          <span class="line-tab-desc">Sparkling</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- TARJETA PRINCIPAL DE CARGA -->
+    <div class="card">
+
+      <!-- AVISO DE LÍNEA NO PROGRAMADA EN ESTE TURNO -->
+      <div id="banner-linea-sin-plan"
+        style="display:none;background:#FFFBEB;border:1.5px solid #F59E0B;border-radius:var(--radius-nested);padding:10px 14px;margin-bottom:14px;color:#92400E;font-size:12.5px;font-weight:700;">
+        ⏸️ <span id="txt-linea-sin-plan">Esta línea no está programada en el turno actual.</span>
+      </div>
+
+      <!-- AVISO DE CIERRE 22:30 (DIRECTIVA POLAR) -->
+      <div id="banner-cierre-2230"
+        style="display:none;background:#FEF2F2;border:1px solid #FECACA;border-radius:var(--radius-nested);padding:10px 14px;margin-bottom:14px;color:#991B1B;font-size:12px;font-weight:600;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <span>⛔ Jornada operativa cerrada a las 22:30. Los registros están bloqueados hasta las 06:00 AM.</span>
+          <label
+            style="display:inline-flex;align-items:center;gap:6px;font-size:11px;cursor:pointer;color:#374151;background:#FFFFFF;padding:3px 8px;border-radius:12px;border:1px solid #D1D5DB;">
+            <input type="checkbox" id="chk-ignorar-cierre" onchange="toggleModoPruebaCierre()"  aria-label="Habilitar carga de prueba fuera de horario"/>
+            <span>Habilitar Carga de Prueba / Demostración</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- STATUS HEADER -->
+      <div class="status-summary-bar">
+        <div class="stat-pill">
+          <span class="stat-lbl">Fecha, Turno Activo y Hora:</span>
+          <div class="stat-val" id="disp-turno">
+            T1 <small id="disp-reloj">--:--:--</small>
+          </div>
+          <div id="disp-fecha" style="font-size:11.5px;color:#0369A1;font-weight:700;margin-top:2px;">📅 --/--/----</div>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-lbl">Acumulado en Turno (<span id="lbl-acum-linea">L4</span>):</span>
+          <div class="stat-val highlight" id="disp-acumulados">
+            0 <small>paletas</small> · 0 <small>cajas</small>
+          </div>
+          <div id="disp-acum-meta" style="font-size:11px;color:var(--text-muted);font-weight:700;margin-top:2px;">
+            Meta turno: -- cj (0.0%)
+          </div>
+        </div>
+        <div class="stat-pill" style="grid-column: span 2;" id="pill-cupo-diario">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="stat-lbl">Saldo del Turno y Arranque Oficial:</span>
+            <span id="badge-cupo-status"
+              style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:12px;background:#ECFDF5;color:#059669;">Disponible</span>
+          </div>
+          <div class="stat-val" id="disp-cupo-detalles" style="font-size:14px;margin-top:4px;">
+            <strong id="txt-paletas-restantes" style="color:var(--polar-blue);">--</strong> paletas restantes en turno (meta:
+            <span id="txt-meta-diaria">--</span> pal)
+          </div>
+          <div id="disp-arranque-info" style="font-size:11.5px;color:#0369A1;font-weight:700;margin-top:4px;">
+            ⏱️ Arranque: consultando...
+          </div>
+        </div>
+      </div>
+
+      <!-- SELECTOR DE TURNO OPERATIVO (DIRECTIVA PLANTA) -->
+      <div class="form-group">
+        <label class="form-label">
+          <span>Turno Operativo a Conciliar:</span>
+          <span style="font-size:11px;color:var(--ink-muted);">Horario límite diario: 22:30</span>
+        </label>
+        <div class="mode-switch-group">
+          <button type="button" class="mode-btn active" id="btn-turno-T1" onclick="setTurnoRegistro('T1')">
+            🌅 Turno 1 (Mañana · 06:00 - 14:30)
+          </button>
+          <button type="button" class="mode-btn" id="btn-turno-T2" onclick="setTurnoRegistro('T2')">
+            🌆 Turno 2 (Tarde · 14:30 - 22:30)
+          </button>
+        </div>
+      </div>
+
+      <!-- SELECTOR DE PRODUCTO -->
+      <div class="form-group">
+        <label class="form-label">
+          <span style="display:inline-flex;align-items:center;gap:6px;">
+            <img id="env-bottle-sku-icon" src="/static/img/botella_l4_icon.png" class="bottle-emoji" alt="botella" />
+            Producto en Línea:
+          </span>
+
+        </label>
+        <select id="select-sku" class="form-select" onchange="alCambiarSKU()" aria-label="Seleccionar producto o SKU en línea">
+          <!-- Se llena dinámicamente -->
+        </select>
+      </div>
+
+      <!-- ALERTA DE DUPLICADOS O SALTOS EN TALONARIO -->
+      <div id="alert-ticket-error"
+        style="display:none;background:#FEF2F2;border:1.5px solid #EF4444;border-radius:var(--radius-nested);padding:12px 16px;margin-bottom:14px;color:#991B1B;">
+        <div style="display:flex;align-items:flex-start;gap:10px;">
+          <span id="alert-ticket-icon" style="font-size:22px;line-height:1;">⚠️</span>
+          <div style="flex:1;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <strong id="alert-ticket-title" style="font-size:13px;font-weight:800;letter-spacing:0.3px;">AVISO DE
+                CONTROL DE TICKET</strong>
+              <button type="button" id="alert-ticket-close" onclick="cerrarAlertaTicket()"
+                style="background:none;border:none;color:inherit;font-size:16px;cursor:pointer;padding:0 4px;">✕</button>
+            </div>
+            <div id="alert-ticket-msg" style="font-size:12px;margin-top:3px;line-height:1.4;"></div>
+            <div id="alert-ticket-actions" style="margin-top:8px;display:none;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Talonarios QR ocultos de la interfaz por solicitud operativa (se conservan en el sistema) -->
+
+      <!-- MODO DE CARGA: TICKET ÚNICO VS RANGO -->
+      <div class="form-group">
+        <label class="form-label">Modo de Registro de Paletas:</label>
+        <div class="mode-switch-group">
+          <button type="button" class="mode-btn active" id="mode-single" onclick="setModoTickets('single')">
+            🎟️ 1 Paleta (Ticket Único)
+          </button>
+          <button type="button" class="mode-btn" id="mode-range" onclick="setModoTickets('range')">
+            📑 Rango (Múltiples Paletas)
+          </button>
+        </div>
+      </div>
+
+      <!-- ENTRADA DE TICKETS -->
+      <div class="form-group">
+        <div class="tickets-row">
+          <div>
+            <label class="form-label">
+              <span id="lbl-ticket-ini">Número de Ticket:*</span>
+              <span style="font-size:11px;color:var(--text-muted);" id="lbl-ultimo-ticket">Último: #--</span>
+            </label>
+            <input type="number" id="input-ticket-ini" class="ticket-input-field" placeholder="ej. 800101" min="1" max="999999999"
+              oninput="recalcularPrevisualizacion()"  aria-label="Número de ticket inicial"/>
+            <button type="button" class="btn-quick-next" onclick="autocompletarSiguienteTicket()">
+              ⚡ Usar Próximo Ticket sugerido
+            </button>
+          </div>
+
+          <div id="col-ticket-fin" style="display:none;">
+            <label class="form-label">
+              <span>Ticket Final Nº:*</span>
+              <span style="font-size:11px;color:var(--text-muted);">(Inclusive)</span>
+            </label>
+            <input type="number" id="input-ticket-fin" class="ticket-input-field" placeholder="ej. 800105" min="1" max="999999999"
+              oninput="recalcularPrevisualizacion()"  aria-label="Número de ticket final"/>
+            <div
+              style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:6px;flex-wrap:wrap;">
+              <button type="button" id="btn-env-cambio-talonario" class="btn-quick-next"
+                style="margin-top:0;padding:3px 8px;font-size:11px;" onclick="toggleCambioTalonarioEnv()">
+                🔄 + Cambio de Talonario
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Segundo tramo opcional por cambio de talonario en modo Rango (ej. 850 -> 008) -->
+        <div id="row-cambio-talonario"
+          style="display:none;margin-top:10px;padding:10px 12px;background:#F0F9FF;border:1.5px dashed #38BDF8;border-radius:var(--radius-nested);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <span style="font-size:11px;font-weight:800;color:#0369A1;">🔄 Nuevo Talonario (tras acabarse el anterior —
+              misma fórmula):</span>
+            <button type="button" onclick="toggleCambioTalonarioEnv(false)"
+              style="background:none;border:none;color:#64748B;font-size:11px;font-weight:700;cursor:pointer;">✕
+              Quitar</button>
+          </div>
+          <div class="tickets-row">
+            <div>
+              <label class="form-label"><span>Ticket Inicial 2 Nº:</span></label>
+              <input type="number" id="input-ticket-ini-2" class="ticket-input-field" placeholder="ej. 008" min="1" max="999999999"
+                oninput="recalcularPrevisualizacion()"  aria-label="Número de ticket inicial segundo tramo"/>
+            </div>
+            <div>
+              <label class="form-label"><span>Ticket Final 2 Nº:</span></label>
+              <input type="number" id="input-ticket-fin-2" class="ticket-input-field" placeholder="ej. 020" min="1" max="999999999"
+                oninput="recalcularPrevisualizacion()"  aria-label="Número de ticket final segundo tramo"/>
+            </div>
+          </div>
+        </div>
+
+        <div id="hint-rango-invertido"
+          style="display:none;margin-top:8px;padding:8px 12px;background:#FFFBEB;border:1px solid #FCD34D;border-radius:var(--radius-nested);font-size:11px;color:#92400E;font-weight:600;">
+        </div>
+      </div>
+
+      <!-- PICO DE PRODUCCIÓN (PALETA INCOMPLETA AL CIERRE DE TURNO) -->
+      <div class="form-group"
+        style="background:#F0F9FF;border:1px solid #BAE6FD;border-radius:var(--radius-nested);padding:12px 14px;margin-bottom:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <label class="form-label" style="margin:0;color:#0369A1;font-weight:700;">
+            📦 Cajas de Pico (Paleta Incompleta al Cierre):
+          </label>
+          <span
+            style="font-size:11px;color:#0284C7;font-weight:700;background:#E0F2FE;padding:2px 8px;border-radius:10px;">Suma
+            Directa</span>
+        </div>
+        <div class="env-pico-grid">
+          <input type="number" id="input-pico" class="form-input"
+            style="font-family:var(--font-mono);font-size:18px;font-weight:800;text-align:center;background:#FFFFFF;border-color:#38BDF8;color:#0369A1;"
+            placeholder="0" min="0" step="1" value="" inputmode="numeric" oninput="onPicoEnvInput(this)" aria-label="Cajas pico adicionales"/>
+          <div style="font-size:11px;color:#0C4A6E;line-height:1.4;">
+            Cajas sueltas de paleta incompleta al cierre (<strong id="lbl-pico-max-hint">máx. 89 cj</strong>). Se suman directamente a las cajas conformes del corte.
+            <div id="env-ticket-pico-wrap" style="display:none;margin-top:6px;">
+              <input type="number" id="input-ticket-pico" class="form-input" min="1" max="999999999" inputmode="numeric"
+                style="height:34px;font-size:13px;font-family:var(--font-mono);font-weight:700;background:#FFFFFF;border-color:#38BDF8;"
+                placeholder="Ticket del pico (auto)" aria-label="Número de ticket del pico" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Operador y Observaciones omitidos por solicitud operativa para agilizar la carga en planta -->
+
+      <!-- PREVISUALIZACIÓN AUTOMÁTICA EN VIVO (LO PEDIDO POR JAVIER) -->
+      <div class="calc-preview-card">
+        <div class="calc-row-top">
+          <span
+            style="font-size:12px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;display:inline-flex;align-items:center;gap:6px;">
+            <img id="env-bottle-calc-icon" src="/static/img/botella_l4_icon.png" class="bottle-emoji"
+              alt="Icono botella Línea 4" width="20" height="20" style="height:20px;" />
+            ⚡ Cálculo Instantáneo del Corte
+          </span>
+          <div class="calc-badge-time">
+            <span style="width:6px;height:6px;border-radius:50%;background:#38BDF8;display:inline-block;"></span>
+            Hora Corte: <span id="calc-hora-actual">--:--:--</span>
+          </div>
+        </div>
+
+        <div class="calc-numbers-grid">
+          <div class="calc-item">
+            <div class="calc-item-lbl">Paletas en este corte</div>
+            <div class="calc-item-val" id="calc-paletas">0</div>
+          </div>
+          <div class="calc-item">
+            <div class="calc-item-lbl">Cajas en este corte</div>
+            <div class="calc-item-val green" id="calc-cajas">+0</div>
+            <div id="calc-pico-sub" style="font-size:10px;color:#38BDF8;font-weight:700;display:none;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTÓN REGISTRAR -->
+      <button type="button" class="btn-submit-corte" id="btn-registrar" onclick="registrarCorteEnvolvedora()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+        REGISTRAR TICKET EN ENVOLVEDORA
+      </button>
+
+    </div>
+
+    <!-- HISTORIAL DE TICKETS RECIENTES EN ESTA LÍNEA -->
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <strong style="font-size:13px;color:var(--text-main);text-transform:uppercase;letter-spacing:0.5px;">
+          📋 Últimos Tickets Registrados en <span id="hist-linea-lbl">L4</span>
+        </strong>
+        <span style="font-size:11px;color:var(--text-muted);" id="hist-total-lbl">0 cortes</span>
+      </div>
+
+      <div class="mwg-table-wrapper mwg-stack-cards" tabindex="0" role="region" aria-label="Últimos tickets registrados">
+        <table class="recent-tickets-table">
+          <thead>
+            <tr>
+              <th>Fecha y Hora</th>
+              <th>Ticket(s)</th>
+              <th>Paletas</th>
+              <th>Cajas</th>
+              <th>Producto</th>
+              <th>Operador</th>
+              {% if not es_solo_envolvedora %}<th>Acciones</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody id="tabla-recientes-body">
+            <tr>
+              <td colspan="{{ 6 if es_solo_envolvedora else 7 }}" style="text-align:center;color:var(--text-muted);padding:14px;">Cargando historial de la
+                línea...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer style="text-align:center;font-size:11px;color:#64748B;padding:12px 8px;">
+      <a href="/terminos" style="color:#0284C7;text-decoration:none;margin-right:12px;">Términos del Servicio</a>
+      <a href="/privacidad" style="color:#0284C7;text-decoration:none;">Política de Privacidad</a>
+    </footer>
+  </main>
+
+  <!-- TOAST DE CONFIRMACIÓN -->
+  <div id="toast" class="toast-msg">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+      <polyline points="22 4 12 14.01 9 11.01"></polyline>
+    </svg>
+    <span id="toast-text">Ticket registrado exitosamente</span>
+  </div>
+
+  <script>
+    let lineaActiva = "{{ linea_activa or 'L4' }}";
+    const ES_SOLO_ENVOLVEDORA = {{ 'true' if es_solo_envolvedora else 'false' }};
+    let modoCarga = 'single'; // 'single' o 'range'
+
+    async function cerrarSesionEnv() {
+      try {
+        await safeFetch('/logout', { method: 'POST' });
+      } catch (_) {}
+      window.location.href = '/login';
+    }
+    let turnoSeleccionado = (new Date().getHours() * 60 + new Date().getMinutes() >= 870) ? 'T2' : 'T1';
+    let catalogoSkus = [];
+    let estadoActualLinea = null;
+    let _envReqSeq = 0;
+
+    function setTurnoRegistro(t, recargar = true) {
+      turnoSeleccionado = t;
+      const bT1 = document.getElementById('btn-turno-T1');
+      const bT2 = document.getElementById('btn-turno-T2');
+      if (t === 'T1') {
+        if (bT1) bT1.classList.add('active');
+        if (bT2) bT2.classList.remove('active');
+      } else {
+        if (bT1) bT1.classList.remove('active');
+        if (bT2) bT2.classList.add('active');
+      }
+      if (recargar) {
+        const inputIni = document.getElementById('input-ticket-ini');
+        if (inputIni) inputIni.value = '';
+        const inputFin = document.getElementById('input-ticket-fin');
+        if (inputFin) inputFin.value = '';
+        cargarDatosLinea();
+      } else {
+        recalcularPrevisualizacion();
+      }
+    }
+
+    function toggleModoPruebaCierre() {
+      const chk = document.getElementById('chk-ignorar-cierre');
+      const btn = document.getElementById('btn-registrar');
+      if (btn) {
+        if (chk && chk.checked) {
+          btn.disabled = false;
+        } else if (estadoActualLinea && estadoActualLinea.cierre_2230_bloqueado) {
+          btn.disabled = true;
+        }
+      }
+      recalcularPrevisualizacion();
+    }
+
+    // Reloj continuo
+    setInterval(() => {
+      const now = new Date();
+      const horaStr = now.toTimeString().split(' ')[0];
+      const elReloj = document.getElementById('disp-reloj');
+      if (elReloj) elReloj.textContent = horaStr;
+      const elHora = document.getElementById('calc-hora-actual');
+      if (elHora) elHora.textContent = horaStr;
+    }, 1000);
+
+    // Beep sonoro de confirmación para planta
+    function reproducirBeep() {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime); // A5
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.12);
+      } catch (e) { }
+    }
+
+    function mostrarToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-text').innerHTML = msg;
+      toast.classList.add('show');
+      reproducirBeep();
+      setTimeout(() => toast.classList.remove('show'), 3500);
+    }
+
+    const ICONOS_LINEAS = {
+      'L1': '/static/img/botella_l1_icon.png',
+      'L2': '/static/img/botella_l2_icon.png',
+      'L3': '/static/img/botella_l3_icon.png',
+      'L4': '/static/img/botella_l4_icon.png'
+    };
+
+    function cambiarLinea(lin) {
+      const btnTarget = document.getElementById(`btn-lin-${lin}`);
+      if (btnTarget && btnTarget.disabled) {
+        mostrarAlertaTicket(`La línea ${lin} no está programada en el turno ${turnoSeleccionado}. Selecciona una línea activa.`, 'LÍNEA NO PROGRAMADA', 'warning');
+        return;
+      }
+      lineaActiva = lin;
+      try { sessionStorage.setItem('dash_linea', lin); } catch (e) {}
+      document.querySelectorAll('.line-tab-btn').forEach(btn => btn.classList.remove('active'));
+      const activeBtn = document.getElementById(`btn-lin-${lin}`);
+      if (activeBtn) activeBtn.classList.add('active');
+      document.getElementById('hist-linea-lbl').textContent = lin;
+      const lblAcumLin = document.getElementById('lbl-acum-linea');
+      if (lblAcumLin) lblAcumLin.textContent = lin;
+      const elAcum = document.getElementById('disp-acumulados');
+      if (elAcum) elAcum.innerHTML = `<small style="color:var(--text-muted);">Actualizando ${lin}...</small>`;
+      const elIni = document.getElementById('input-ticket-ini');
+      if (elIni) elIni.value = '';
+      const elFin = document.getElementById('input-ticket-fin');
+      if (elFin) elFin.value = '';
+      const iconImg = ICONOS_LINEAS[lin] || '/static/img/botella_l4_icon.png';
+      const elSkuIcon = document.getElementById('env-bottle-sku-icon');
+      if (elSkuIcon) elSkuIcon.src = iconImg;
+      const elCalcIcon = document.getElementById('env-bottle-calc-icon');
+      if (elCalcIcon) elCalcIcon.src = iconImg;
+      cargarDatosLinea(true);
+    }
+
+    function setModoTickets(modo) {
+      modoCarga = modo;
+      const btnSingle = document.getElementById('mode-single');
+      const btnRange = document.getElementById('mode-range');
+      const colFin = document.getElementById('col-ticket-fin');
+      const lblIni = document.getElementById('lbl-ticket-ini');
+
+      if (modo === 'single') {
+        btnSingle.classList.add('active');
+        btnRange.classList.remove('active');
+        colFin.style.display = 'none';
+        lblIni.textContent = 'Número de Ticket:*';
+        toggleCambioTalonarioEnv(false);
+      } else {
+        btnSingle.classList.remove('active');
+        btnRange.classList.add('active');
+        colFin.style.display = 'block';
+        lblIni.textContent = 'Ticket Inicial Nº:*';
+      }
+      recalcularPrevisualizacion();
+    }
+
+    function toggleCambioTalonarioEnv(forceState) {
+      const row = document.getElementById('row-cambio-talonario');
+      const btn = document.getElementById('btn-env-cambio-talonario');
+      const ini2 = document.getElementById('input-ticket-ini-2');
+      const fin2 = document.getElementById('input-ticket-fin-2');
+      if (!row) return;
+      const show = (typeof forceState === 'boolean') ? forceState : (row.style.display === 'none');
+      row.style.display = show ? 'block' : 'none';
+      if (!show) {
+        if (ini2) ini2.value = '';
+        if (fin2) fin2.value = '';
+      }
+      if (btn) {
+        btn.style.background = show ? '#0369A1' : '';
+        btn.style.color = show ? '#FFFFFF' : '';
+      }
+      if (typeof forceState !== 'boolean') {
+        recalcularPrevisualizacion();
+      }
+    }
+
+    function activarCambioTalonarioEnvConSalto() {
+      const elFin1 = document.getElementById('input-ticket-fin');
+      const elIni2 = document.getElementById('input-ticket-ini-2');
+      const finVal = elFin1 ? elFin1.value.trim() : '';
+      toggleCambioTalonarioEnv(true);
+      if (elIni2 && finVal) {
+        elIni2.value = finVal;
+      }
+      if (elFin1) {
+        elFin1.value = '';
+        elFin1.focus();
+      }
+      recalcularPrevisualizacion();
+    }
+
+    async function cargarDatosLinea(resetInput = false) {
+      const reqId = ++_envReqSeq;
+      const linSolicitada = lineaActiva;
+      const turnoSolicitado = turnoSeleccionado;
+      try {
+        const res = await safeFetch(`/api/envolvedora/estado?linea=${linSolicitada}&turno=${turnoSolicitado}&_t=${Date.now()}`);
+        const json = await res.json();
+        if (reqId !== _envReqSeq) return; // Descartar respuesta vieja si el usuario cambió de línea/turno
+        if (json.success && json.data) {
+          estadoActualLinea = json.data;
+          renderizarEstado(resetInput);
+        }
+      } catch (err) {
+        console.error("Error cargando estado envolvedora:", err);
+      }
+    }
+
+    function renderizarEstado(resetInput = false) {
+      if (!estadoActualLinea) return;
+      const d = estadoActualLinea;
+
+      // 0. Habilitar/deshabilitar pestañas de líneas según el Plan Semanal del turno actual
+      const mapaLineas = d.estado_lineas_turno || {};
+      const descBase = { L1: '355ml', L2: '600ml / 1.5L', L3: '5 Litros', L4: 'Sparkling' };
+      let primeraProgramada = null;
+      ['L1', 'L2', 'L3', 'L4'].forEach(lId => {
+        const infoL = mapaLineas[lId];
+        const btnL = document.getElementById(`btn-lin-${lId}`);
+        if (!btnL || !infoL) return;
+        const descEl = btnL.querySelector('.line-tab-desc');
+        if (infoL.programada) {
+          if (!primeraProgramada) primeraProgramada = lId;
+          btnL.disabled = false;
+          btnL.classList.remove('is-unscheduled');
+          btnL.title = `${lId} programada (${infoL.formato_activo || descBase[lId]})`;
+          if (descEl) descEl.textContent = infoL.formato_activo || descBase[lId];
+        } else {
+          btnL.disabled = true;
+          btnL.classList.add('is-unscheduled');
+          btnL.title = `${lId} sin programación en ${d.turno_code || turnoSeleccionado}`;
+          if (descEl) descEl.textContent = 'Sin plan';
+        }
+      });
+
+      // Si la línea actual NO está programada en este turno y hay otra que sí lo está, saltar automáticamente a ella
+      const bannerSinPlan = document.getElementById('banner-linea-sin-plan');
+      const txtSinPlan = document.getElementById('txt-linea-sin-plan');
+      if (d.programada === false) {
+        if (primeraProgramada && primeraProgramada !== lineaActiva) {
+          cambiarLinea(primeraProgramada);
+          return;
+        }
+        if (bannerSinPlan) bannerSinPlan.style.display = 'block';
+        if (txtSinPlan) txtSinPlan.textContent = `No hay líneas programadas para el turno ${d.turno_code || turnoSeleccionado} según el Plan Semanal.`;
+      } else {
+        if (bannerSinPlan) bannerSinPlan.style.display = 'none';
+      }
+
+      // Fecha y Turno
+      document.getElementById('disp-turno').innerHTML = `${d.turno} <small id="disp-reloj">${new Date().toTimeString().split(' ')[0]}</small>`;
+      const elFecha = document.getElementById('disp-fecha');
+      if (elFecha) {
+        const fIso = d.fecha || new Date().toISOString().slice(0, 10);
+        const partes = fIso.split('-');
+        const fDisplay = partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : fIso;
+        elFecha.textContent = `📅 Fecha operativa: ${fDisplay}`;
+      }
+
+      // Acumulados reales de la línea y turno activos (idénticos a Conciliar / Dashboard)
+      const lblAcumLin = document.getElementById('lbl-acum-linea');
+      if (lblAcumLin) lblAcumLin.textContent = d.linea || lineaActiva;
+      const palAcum = Number(d.paletas_acumuladas_turno || 0);
+      const cajAcum = Number(d.cajas_acumuladas_turno || 0);
+      const metaCajT = Number(d.meta_cajas_turno || 0);
+      const metaPalT = Number(d.meta_paletas_turno || 0);
+      const catPct = Number(d.cat_pct || 0);
+      document.getElementById('disp-acumulados').innerHTML = `${palAcum} <small>paletas</small> · ${cajAcum.toLocaleString('es-VE')} <small>cajas</small>`;
+      const elAcumMeta = document.getElementById('disp-acum-meta');
+      if (elAcumMeta) {
+        elAcumMeta.textContent = metaCajT > 0
+          ? `Meta ${d.linea || lineaActiva} (${d.turno_code || turnoSeleccionado}): ${metaPalT} pal · ${metaCajT.toLocaleString('es-VE')} cj (${catPct.toFixed(1)}%)`
+          : `Sin meta programada en ${d.linea || lineaActiva} (${d.turno_code || turnoSeleccionado})`;
+      }
+
+      // Saldo del turno (misma meta que Conciliar)
+      const metaT = d.meta_paletas_turno || 0;
+      const restP = d.paletas_restantes_turno != null ? d.paletas_restantes_turno : Math.max(0, metaT - (d.paletas_acumuladas_turno || 0));
+      const elMetaD = document.getElementById('txt-meta-diaria');
+      if (elMetaD) elMetaD.textContent = metaT;
+      const elRestP = document.getElementById('txt-paletas-restantes');
+      if (elRestP) elRestP.textContent = restP;
+      const badgeCupo = document.getElementById('badge-cupo-status');
+      if (badgeCupo) {
+        if (metaT > 0 && restP <= 0) {
+          badgeCupo.style.background = '#ECFDF5';
+          badgeCupo.style.color = '#059669';
+          badgeCupo.textContent = '100% Superado (+Sobrecumplimiento)';
+        } else if (metaT > 0) {
+          badgeCupo.style.background = '#E0F2FE';
+          badgeCupo.style.color = '#0369A1';
+          badgeCupo.textContent = `${restP} Restantes`;
+        } else {
+          badgeCupo.style.background = '#F1F5F9';
+          badgeCupo.style.color = '#64748B';
+          badgeCupo.textContent = 'Sin meta programada';
+        }
+      }
+
+      // Información de Hora y Ticket de Arranque Oficial (igual a Conciliar)
+      const elArr = document.getElementById('disp-arranque-info');
+      if (elArr) {
+        const arr = d.arranque || {};
+        if (arr.arranque_registrado) {
+          const tktTxt = arr.ticket_arranque != null ? ` · Ticket arranque #${arr.ticket_arranque}` : '';
+          const respTxt = arr.responsable ? ` · ${arr.responsable}` : '';
+          elArr.textContent = `⏱️ Arranque real: ${arr.hora_arranque || '--:--'}${tktTxt}${respTxt}`;
+        } else {
+          elArr.textContent = `⏱️ Plan ${d.turno_code || turnoSeleccionado}: ${arr.hora_teorica || '--:--'} (Arranque aún sin registrar)`;
+        }
+      }
+
+      // Banner Cierre 22:30 / Bloqueo si no está programada
+      const bannerCierre = document.getElementById('banner-cierre-2230');
+      const btnReg = document.getElementById('btn-registrar');
+      const chkPrueba = document.getElementById('chk-ignorar-cierre');
+      if (d.programada === false) {
+        if (btnReg) {
+          btnReg.disabled = true;
+          btnReg.title = 'Línea no programada en el turno actual';
+        }
+      } else if (d.cierre_2230_bloqueado) {
+        if (bannerCierre) bannerCierre.style.display = 'block';
+        if (btnReg && (!chkPrueba || !chkPrueba.checked)) {
+          btnReg.disabled = true;
+          btnReg.title = 'Jornada cerrada a las 22:30';
+        }
+      } else {
+        if (bannerCierre) bannerCierre.style.display = 'none';
+        if (btnReg) btnReg.disabled = false;
+      }
+
+      // Último ticket / correlativo de arranque
+      const lblUlt = document.getElementById('lbl-ultimo-ticket');
+      if (lblUlt) {
+        if (d.ultimo_ticket != null) {
+          lblUlt.textContent = `Último: #${d.ultimo_ticket}`;
+        } else if (d.ticket_arranque != null) {
+          lblUlt.textContent = `Arranque: #${d.ticket_arranque}`;
+        } else {
+          lblUlt.textContent = 'Último: Ninguno';
+        }
+      }
+
+      // Llenar select de SKUs poniendo primero los programados en este turno y preseleccionando el formato exacto del plan
+      const sel = document.getElementById('select-sku');
+      const prevSku = resetInput ? '' : sel.value;
+      const skusProg = Array.isArray(d.skus_programados_turno) ? d.skus_programados_turno : [];
+      const progCodes = new Set(skusProg.map(x => String(x.sku || '').trim()));
+      const progDescs = new Set(skusProg.map(x => String(x.descripcion || '').trim().toUpperCase()));
+      const esSkuProg = (s) => progCodes.has(String(s.sku || '').trim()) || progDescs.has(String(s.descripcion || '').trim().toUpperCase());
+      const skusOrdenados = [...(d.skus || [])].sort((a, b) => (esSkuProg(b) ? 1 : 0) - (esSkuProg(a) ? 1 : 0));
+
+      sel.innerHTML = '';
+      skusOrdenados.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.sku;
+        const enPlan = esSkuProg(s);
+        opt.textContent = enPlan
+          ? `✅ EN PLAN · ${s.sku} — ${s.descripcion} (${s.cajas_por_paleta} cj/pal)`
+          : `${s.sku} — ${s.descripcion} (${s.cajas_por_paleta} cj/pal)`;
+        opt.dataset.cajas = s.cajas_por_paleta;
+        opt.dataset.desc = s.descripcion;
+        opt.dataset.enPlan = enPlan ? '1' : '0';
+        sel.appendChild(opt);
+      });
+      if (prevSku && Array.from(sel.options).some(o => o.value === prevSku)) {
+        sel.value = prevSku;
+      } else {
+        const firstPlanOpt = Array.from(sel.options).find(o => o.dataset.enPlan === '1');
+        if (firstPlanOpt) {
+          sel.value = firstPlanOpt.value;
+        } else if (d.producto_activo) {
+          const match = Array.from(sel.options).find(o => (o.dataset.desc || '').toUpperCase() === String(d.producto_activo).toUpperCase());
+          if (match) sel.value = match.value;
+        }
+      }
+
+      // Sugerir el próximo ticket correlativo (ultimo_ticket + 1 o ticket_arranque)
+      const inputIni = document.getElementById('input-ticket-ini');
+      if (inputIni) {
+        if (d.proximo_ticket_sugerido != null) {
+          inputIni.placeholder = `ej. ${d.proximo_ticket_sugerido}`;
+          if (resetInput || !inputIni.value) {
+            inputIni.value = d.proximo_ticket_sugerido;
+          }
+        } else if (resetInput) {
+          inputIni.value = '';
+        }
+      }
+
+      recalcularPrevisualizacion();
+      renderizarTablaRecientes(d.cortes_recientes || []);
+    }
+
+    async function alCambiarSKU() {
+      const sel = document.getElementById('select-sku');
+      const opt = sel ? sel.options[sel.selectedIndex] : null;
+      const skuVal = opt ? opt.value : null;
+      if (skuVal) {
+        try {
+          const res = await safeFetch(`/api/envolvedora/estado?linea=${lineaActiva}&sku=${skuVal}&turno=${turnoSeleccionado}`);
+          const json = await res.json();
+          if (json.success && json.data) {
+            estadoActualLinea = json.data;
+            const lblUlt = document.getElementById('lbl-ultimo-ticket');
+            if (lblUlt) {
+              if (json.data.ultimo_ticket != null) {
+                lblUlt.textContent = `Último: #${json.data.ultimo_ticket}`;
+              } else if (json.data.ticket_arranque != null) {
+                lblUlt.textContent = `Arranque: #${json.data.ticket_arranque}`;
+              } else {
+                lblUlt.textContent = 'Último: Sin registros';
+              }
+            }
+            if (json.data.proximo_ticket_sugerido != null) {
+              const inputIni = document.getElementById('input-ticket-ini');
+              inputIni.placeholder = `ej. ${json.data.proximo_ticket_sugerido}`;
+            }
+          }
+        } catch (e) {
+          console.warn("Error actualizando estado por SKU:", e);
+        }
+      }
+      recalcularPrevisualizacion();
+    }
+
+    function autocompletarSiguienteTicket() {
+      if (estadoActualLinea && estadoActualLinea.proximo_ticket_sugerido) {
+        document.getElementById('input-ticket-ini').value = estadoActualLinea.proximo_ticket_sugerido;
+        if (modoCarga === 'range') {
+          document.getElementById('input-ticket-fin').value = estadoActualLinea.proximo_ticket_sugerido;
+        }
+        recalcularPrevisualizacion();
+      }
+    }
+
+    function mostrarAlertaTicket(mensaje, titulo = "AVISO DE CONTROL DE TICKET", tipo = "error", actionHtml = "") {
+      const banner = document.getElementById('alert-ticket-error');
+      const elMsg = document.getElementById('alert-ticket-msg');
+      const elTit = document.getElementById('alert-ticket-title');
+      const elIcon = document.getElementById('alert-ticket-icon');
+      const elAct = document.getElementById('alert-ticket-actions');
+      if (banner && elMsg) {
+        if (tipo === 'info') {
+          banner.style.background = '#EFF6FF';
+          banner.style.border = '1.5px solid #38BDF8';
+          banner.style.color = '#0369A1';
+          if (elIcon) elIcon.textContent = '🔄';
+        } else if (tipo === 'warning') {
+          banner.style.background = '#FFFBEB';
+          banner.style.border = '1.5px solid #F59E0B';
+          banner.style.color = '#92400E';
+          if (elIcon) elIcon.textContent = '⚠️';
+        } else {
+          banner.style.background = '#FEF2F2';
+          banner.style.border = '1.5px solid #EF4444';
+          banner.style.color = '#991B1B';
+          if (elIcon) elIcon.textContent = '⚠️';
+        }
+        elTit.textContent = titulo;
+        elMsg.innerHTML = mensaje;
+        if (elAct) {
+          if (actionHtml) {
+            elAct.innerHTML = actionHtml;
+            elAct.style.display = 'block';
+          } else {
+            elAct.innerHTML = '';
+            elAct.style.display = 'none';
+          }
+        }
+        banner.style.display = 'block';
+        banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function cerrarAlertaTicket() {
+      const banner = document.getElementById('alert-ticket-error');
+      if (banner) banner.style.display = 'none';
+    }
+
+    function onPicoEnvInput(el) {
+      if (!el) return;
+      // Quitar ceros a la izquierda (evita '012' o '01222') y limitar a < cajas_por_paleta (igual a Conciliar)
+      let raw = String(el.value || '').replace(/[^0-9]/g, '');
+      if (raw.length > 1) raw = raw.replace(/^0+/, '') || '0';
+      const sel = document.getElementById('select-sku');
+      const opt = sel ? sel.options[sel.selectedIndex] : null;
+      const cajasXPal = opt ? parseInt(opt.dataset.cajas || 90, 10) : (estadoActualLinea ? estadoActualLinea.cajas_por_paleta : 90);
+      const maxPico = Math.max(0, cajasXPal - 1);
+      if (raw !== '') {
+        let num = parseInt(raw, 10);
+        if (!isNaN(num) && num > maxPico) num = maxPico;
+        raw = isNaN(num) ? '' : String(num);
+      }
+      if (el.value !== raw) el.value = raw;
+      recalcularPrevisualizacion();
+    }
+
+    function recalcularPrevisualizacion() {
+      const tIniVal = document.getElementById('input-ticket-ini').value.trim();
+      const tFinVal = document.getElementById('input-ticket-fin').value.trim();
+      const rowCambio = document.getElementById('row-cambio-talonario');
+      const cambioActivo = (modoCarga === 'range' && rowCambio && rowCambio.style.display !== 'none');
+      const elIni2 = document.getElementById('input-ticket-ini-2');
+      const elFin2 = document.getElementById('input-ticket-fin-2');
+      const tIni2Val = (cambioActivo && elIni2) ? elIni2.value.trim() : '';
+      const tFin2Val = (cambioActivo && elFin2) ? elFin2.value.trim() : '';
+      const hintInv = document.getElementById('hint-rango-invertido');
+      if (hintInv) hintInv.style.display = 'none';
+
+      const sel = document.getElementById('select-sku');
+      const opt = sel ? sel.options[sel.selectedIndex] : null;
+      const cajasXPal = opt ? parseInt(opt.dataset.cajas || 90, 10) : (estadoActualLinea ? estadoActualLinea.cajas_por_paleta : 90);
+      const maxPico = Math.max(0, cajasXPal - 1);
+      const lblMaxPico = document.getElementById('lbl-pico-max-hint');
+      if (lblMaxPico) lblMaxPico.textContent = `máx. ${maxPico} cj (< 1 paleta de ${cajasXPal} cj)`;
+
+      const elPico = document.getElementById('input-pico');
+      if (elPico) elPico.max = String(maxPico);
+      let picoVal = parseInt((elPico && elPico.value) ? elPico.value : '0', 10) || 0;
+      if (picoVal > maxPico) {
+        picoVal = maxPico;
+        if (elPico) elPico.value = String(maxPico);
+      }
+
+      // Misma lógica de Ticket del Pico que Conciliar
+      const wrapTPico = document.getElementById('env-ticket-pico-wrap');
+      const elTPico = document.getElementById('input-ticket-pico');
+      if (wrapTPico) {
+        wrapTPico.style.display = picoVal > 0 ? 'block' : 'none';
+        if (picoVal <= 0) {
+          if (elTPico) elTPico.value = '';
+        } else if (elTPico && !elTPico.value.trim()) {
+          const tFin2N = parseInt(tFin2Val, 10);
+          const tFinN = parseInt(tFinVal, 10);
+          const tIniN = parseInt(tIniVal, 10);
+          if (!isNaN(tFin2N) && tFin2N > 0) elTPico.value = String(tFin2N + 1);
+          else if (modoCarga === 'range' && !isNaN(tFinN) && tFinN > 0) elTPico.value = String(tFinN + 1);
+          else if (!isNaN(tIniN) && tIniN > 0) elTPico.value = String(tIniN + 1);
+          else if (estadoActualLinea && estadoActualLinea.proximo_ticket_sugerido) elTPico.value = String(estadoActualLinea.proximo_ticket_sugerido);
+        }
+      }
+
+      let paletas = 0;
+      if (modoCarga === 'single') {
+        if (tIniVal) paletas = 1;
+      } else {
+        const ini = parseInt(tIniVal, 10);
+        const fin = parseInt(tFinVal, 10);
+        if (!isNaN(ini) && !isNaN(fin)) {
+          if (fin < ini) {
+            paletas = 0;
+            if (hintInv) {
+              hintInv.style.display = 'block';
+              hintInv.innerHTML = `⚠️ El Ticket Final (<strong>#${tFinVal}</strong>) es menor al Inicial (<strong>#${tIniVal}</strong>). Si se acabó el talonario, <button type="button" onclick="activarCambioTalonarioEnvConSalto()" style="background:#FEF3C7;border:1px solid #D97706;color:#92400E;border-radius:4px;padding:1px 8px;font-weight:800;cursor:pointer;margin-left:4px;">🔄 Activar Cambio de Talonario</button> para sumar ambos tramos con la misma fórmula.`;
+            }
+          } else {
+            paletas = (fin - ini) + 1;
+          }
+        } else if (!isNaN(ini)) {
+          paletas = 1;
+        }
+        if (cambioActivo && tIni2Val !== '') {
+          const ini2 = parseInt(tIni2Val, 10);
+          const fin2 = tFin2Val !== '' ? parseInt(tFin2Val, 10) : ini2;
+          if (!isNaN(ini2) && !isNaN(fin2) && fin2 >= ini2) {
+            paletas += (fin2 - ini2) + 1;
+          }
+        }
+      }
+
+      const cajasPaletas = paletas * cajasXPal;
+      const cajasCorte = cajasPaletas + picoVal;
+      const acumActualCajas = estadoActualLinea ? estadoActualLinea.cajas_acumuladas_turno : 0;
+      const proyCajas = acumActualCajas + cajasCorte;
+
+      document.getElementById('calc-paletas').textContent = paletas;
+      document.getElementById('calc-cajas').textContent = `+${cajasCorte.toLocaleString()}`;
+
+      const elPicoSub = document.getElementById('calc-pico-sub');
+      if (elPicoSub) {
+        if (picoVal > 0) {
+          elPicoSub.textContent = `(${cajasPaletas} pal + ${picoVal} pico)`;
+          elPicoSub.style.display = 'block';
+        } else {
+          elPicoSub.style.display = 'none';
+        }
+      }
+
+      const elProy = document.getElementById('calc-acumulado-proy');
+      if (elProy) elProy.textContent = `${proyCajas.toLocaleString()} cj`;
+
+      // Control de sobrecumplimiento (>100% diario permitido en planta)
+      const btnReg = document.getElementById('btn-registrar');
+      const chkPrueba = document.getElementById('chk-ignorar-cierre');
+      const metaT = (estadoActualLinea && estadoActualLinea.meta_paletas_turno) ? estadoActualLinea.meta_paletas_turno : 0;
+      const restP = (estadoActualLinea && estadoActualLinea.paletas_restantes_turno != null) ? estadoActualLinea.paletas_restantes_turno : 999;
+
+      if (!estadoActualLinea || !estadoActualLinea.cierre_2230_bloqueado || (chkPrueba && chkPrueba.checked)) {
+        if (btnReg && !btnReg.textContent.includes('Registrando')) {
+          btnReg.disabled = false;
+          if (metaT > 0 && paletas > 0 && paletas > restP) {
+            btnReg.innerHTML = `
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+              REGISTRAR TICKET (Sobrecumplimiento > 100%)
+            `;
+          } else {
+            btnReg.innerHTML = `
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+              REGISTRAR TICKET EN ENVOLVEDORA
+            `;
+          }
+        }
+      }
+    }
+
+    async function registrarCorteEnvolvedora(permitirDuplicado = false) {
+      cerrarAlertaTicket();
+      const tIniVal = document.getElementById('input-ticket-ini').value.trim();
+      const tFinVal = document.getElementById('input-ticket-fin').value.trim();
+      const rowCambio = document.getElementById('row-cambio-talonario');
+      const cambioActivo = (modoCarga === 'range' && rowCambio && rowCambio.style.display !== 'none');
+      const elIni2 = document.getElementById('input-ticket-ini-2');
+      const elFin2 = document.getElementById('input-ticket-fin-2');
+      const tIni2Val = (cambioActivo && elIni2) ? elIni2.value.trim() : '';
+      const tFin2Val = (cambioActivo && elFin2) ? elFin2.value.trim() : '';
+
+      const picoVal = parseInt(document.getElementById('input-pico').value || '0') || 0;
+      const elOp = document.getElementById('input-operador');
+      const elObs = document.getElementById('input-obs');
+      const operador = (elOp && elOp.value ? elOp.value.trim() : '') || 'Operador Envolvedora';
+      const observaciones = (elObs && elObs.value ? elObs.value.trim() : '');
+      const sel = document.getElementById('select-sku');
+      const opt = sel ? sel.options[sel.selectedIndex] : null;
+      const sku = opt ? opt.value : null;
+      const producto = opt ? opt.dataset.desc : null;
+
+      if (!tIniVal) {
+        alert("Por favor ingrese o escanee el número de ticket.");
+        document.getElementById('input-ticket-ini').focus();
+        return;
+      }
+
+      let ticketIni = parseInt(tIniVal, 10);
+      let ticketFin = (modoCarga === 'range' && tFinVal) ? parseInt(tFinVal, 10) : ticketIni;
+      if (modoCarga === 'range' && ticketFin < ticketIni) {
+        mostrarAlertaTicket(
+          `El Ticket Final (#${ticketFin}) es menor al Inicial (#${ticketIni}). Si se acabó el talonario anterior, activa <strong>🔄 + Cambio de Talonario</strong> para sumar el cierre del talonario anterior + el nuevo talonario con la misma fórmula.`,
+          "CAMBIO DE TALONARIO EN RANGO",
+          "warning"
+        );
+        return;
+      }
+
+      const ticketIni2 = (cambioActivo && tIni2Val) ? parseInt(tIni2Val, 10) : null;
+      const ticketFin2 = (cambioActivo && ticketIni2 !== null) ? (tFin2Val ? parseInt(tFin2Val, 10) : ticketIni2) : null;
+
+      const btn = document.getElementById('btn-registrar');
+      btn.disabled = true;
+      btn.textContent = "⏳ Registrando en tiempo real...";
+
+      const elTPicoSub = document.getElementById('input-ticket-pico');
+      const ticketPicoVal = (picoVal > 0 && elTPicoSub && elTPicoSub.value.trim()) ? parseInt(elTPicoSub.value.trim(), 10) : null;
+
+      try {
+        const chkPrueba = document.getElementById('chk-ignorar-cierre');
+        const payload = {
+          linea: lineaActiva,
+          ticket_inicio: ticketIni,
+          ticket_fin: ticketFin,
+          ticket_inicio_2: ticketIni2,
+          ticket_fin_2: ticketFin2,
+          sku: sku,
+          producto: producto,
+          operador: operador,
+          observaciones: observaciones,
+          turno: turnoSeleccionado,
+          ignorar_cierre: chkPrueba ? chkPrueba.checked : false,
+          permitir_duplicado: Boolean(permitirDuplicado),
+          nuevo_talonario: Boolean(permitirDuplicado),
+          cajas_pico: picoVal,
+          ticket_pico: ticketPicoVal
+        };
+
+        const res = await safeFetch("/api/envolvedora/ticket", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          const dashLink = ES_SOLO_ENVOLVEDORA ? '' : ` <a href="/linea/${data.linea.replace('L', '')}" style="color:#FFF;text-decoration:underline;margin-left:8px;font-weight:700;">Ver en Dashboard ↗</a>`;
+          mostrarToast(`✅ ¡Corte Registrado! ${data.paletas} paleta(s) · +${data.cajas} cajas (${data.linea})${dashLink}`);
+
+          if (data.aviso_salto) {
+            const esCambio = (data.tipo_salto === 'cambio_talonario');
+            mostrarAlertaTicket(
+              data.aviso_salto,
+              esCambio ? "CAMBIO DE TALONARIO REGISTRADO" : "SALTO DE SECUENCIA DETECTADO",
+              esCambio ? "info" : "warning"
+            );
+          }
+
+          // Preparar próximo ticket y resetear pico/cambio de talonario
+          document.getElementById('input-ticket-ini').value = data.proximo_ticket_sugerido;
+          if (modoCarga === 'range') {
+            document.getElementById('input-ticket-fin').value = data.proximo_ticket_sugerido;
+          }
+          toggleCambioTalonarioEnv(false);
+          document.getElementById('input-pico').value = '';
+          const elTPicoClr = document.getElementById('input-ticket-pico');
+          if (elTPicoClr) elTPicoClr.value = '';
+          const wrapTPicoClr = document.getElementById('env-ticket-pico-wrap');
+          if (wrapTPicoClr) wrapTPicoClr.style.display = 'none';
+          const elObsClr = document.getElementById('input-obs');
+          if (elObsClr) elObsClr.value = '';
+
+          // Recargar datos actualizados
+          await cargarDatosLinea();
+        } else {
+          const btnNuevoTal = data.is_duplicate
+            ? `<button type="button" onclick="registrarCorteEnvolvedora(true)" style="background:#0369A1;color:#FFFFFF;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">🔄 Confirmar como Nuevo Talonario (registrar igual)</button>`
+            : '';
+          mostrarAlertaTicket(data.error || "No se pudo registrar el ticket.", "ERROR AL REGISTRAR TICKET", "error", btnNuevoTal);
+        }
+      } catch (err) {
+        console.error("Error al registrar corte:", err);
+        mostrarAlertaTicket("Error de conexión al servidor al registrar el corte.", "ERROR DE RED");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          REGISTRAR TICKET EN ENVOLVEDORA
+        `;
+      }
+    }
+
+    /* ══════════════════════════════════════════════════════════════════
+       MÓDULO ESCÁNER QR CON JSQR Y CÁMARA MÓVIL
+       ══════════════════════════════════════════════════════════════════ */
+    let qrMediaStream = null;
+    let qrVideoTrack = null;
+    let qrAnimationId = null;
+    let facingModeActual = 'environment'; // trasera por defecto en móviles
+    let linternaActiva = false;
+
+    async function abrirEscanerQR() {
+      cerrarAlertaTicket();
+      const modal = document.getElementById('modal-scanner');
+      if (modal) modal.style.display = 'flex';
+      const statusTxt = document.getElementById('qr-status-text');
+      const targetBox = document.getElementById('qr-target-box');
+      const noCamPanel = document.getElementById('qr-no-cam-panel');
+      const video = document.getElementById('qr-video');
+
+      if (noCamPanel) noCamPanel.style.display = 'none';
+      if (targetBox) targetBox.style.display = 'block';
+      if (statusTxt) statusTxt.textContent = 'Iniciando cámara...';
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (statusTxt) statusTxt.textContent = 'Cámara no soportada en este navegador. Sube una imagen del QR.';
+        if (noCamPanel) noCamPanel.style.display = 'flex';
+        if (targetBox) targetBox.style.display = 'none';
+        return;
+      }
+
+      let stream = null;
+      try {
+        // Intento 1: Cámara trasera o preferida
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: facingModeActual },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+      } catch (err1) {
+        console.warn("Intento 1 con facingMode falló, intentando cámara genérica:", err1);
+        try {
+          // Intento 2: Cualquier cámara disponible
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false
+          });
+        } catch (err2) {
+          console.warn("No se detectó cámara física en la PC:", err2);
+          if (statusTxt) statusTxt.textContent = 'No se encontró cámara física. Sube la imagen del QR abajo.';
+          if (noCamPanel) noCamPanel.style.display = 'flex';
+          if (targetBox) targetBox.style.display = 'none';
+          return;
+        }
+      }
+
+      try {
+        qrMediaStream = stream;
+        video.srcObject = qrMediaStream;
+        video.setAttribute('playsinline', 'true');
+        await video.play();
+
+        qrVideoTrack = qrMediaStream.getVideoTracks()[0];
+        const caps = qrVideoTrack.getCapabilities ? qrVideoTrack.getCapabilities() : {};
+        const btnTorch = document.getElementById('btn-torch');
+        if (btnTorch) {
+          btnTorch.style.display = caps.torch ? 'inline-flex' : 'none';
+        }
+
+        if (statusTxt) statusTxt.textContent = 'Enfoque el código QR del ticket...';
+        qrAnimationId = requestAnimationFrame(tickEscaner);
+      } catch (playErr) {
+        console.error("Error reproduciendo video:", playErr);
+        if (noCamPanel) noCamPanel.style.display = 'flex';
+        if (targetBox) targetBox.style.display = 'none';
+      }
+    }
+
+    function cerrarEscanerQR() {
+      if (qrAnimationId) {
+        cancelAnimationFrame(qrAnimationId);
+        qrAnimationId = null;
+      }
+      if (qrMediaStream) {
+        qrMediaStream.getTracks().forEach(track => track.stop());
+        qrMediaStream = null;
+        qrVideoTrack = null;
+      }
+      const modal = document.getElementById('modal-scanner');
+      if (modal) modal.style.display = 'none';
+      linternaActiva = false;
+    }
+
+    async function toggleLinterna() {
+      if (!qrVideoTrack) return;
+      try {
+        linternaActiva = !linternaActiva;
+        await qrVideoTrack.applyConstraints({
+          advanced: [{ torch: linternaActiva }]
+        });
+      } catch (err) {
+        console.warn("No se pudo alternar linterna:", err);
+      }
+    }
+
+    async function cambiarCamara() {
+      facingModeActual = (facingModeActual === 'environment') ? 'user' : 'environment';
+      cerrarEscanerQR();
+      setTimeout(abrirEscanerQR, 200);
+    }
+
+    function tickEscaner() {
+      const video = document.getElementById('qr-video');
+      const canvas = document.getElementById('qr-canvas');
+      if (!video || video.readyState !== video.HAVE_ENOUGH_DATA) {
+        qrAnimationId = requestAnimationFrame(tickEscaner);
+        return;
+      }
+
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const code = window.jsQR ? jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: "dontInvert" }) : null;
+
+      if (code && code.data && code.data.trim() !== '') {
+        // Feedback háptico y sonoro
+        if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+        reproducirBeep();
+        cerrarEscanerQR();
+        procesarLecturaEscaneada(code.data.trim());
+        return;
+      }
+
+      qrAnimationId = requestAnimationFrame(tickEscaner);
+    }
+
+    /* ══════════════════════════════════════════════════════════════════
+       DECODIFICACIÓN INTELIGENTE DE CÓDIGOS QR DESDE IMÁGENES
+       ══════════════════════════════════════════════════════════════════ */
+    function decodificarQRDeArchivo(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) return resolve(null);
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Error leyendo el archivo"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("No se pudo procesar la imagen seleccionada"));
+          img.onload = () => {
+            if (!window.jsQR) {
+              return reject(new Error("El motor de escaneo jsQR no está cargado."));
+            }
+
+            // Escaneo multi-escala para soportar fotos de celular (alta resolución) y capturas de pantalla
+            const maxDim = Math.max(img.width, img.height);
+            const escalas = [1.0];
+            if (maxDim > 1600) escalas.push(1600 / maxDim);
+            if (maxDim > 1000) escalas.push(1000 / maxDim);
+            if (maxDim > 600) escalas.push(600 / maxDim);
+            if (maxDim > 400) escalas.push(400 / maxDim);
+
+            for (let s of escalas) {
+              const w = Math.round(img.width * s);
+              const h = Math.round(img.height * s);
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d', { willReadFrequently: true });
+              ctx.drawImage(img, 0, 0, w, h);
+              const imgData = ctx.getImageData(0, 0, w, h);
+
+              // 1. Intento sin invertir
+              let code = jsQR(imgData.data, w, h, { inversionAttempts: "dontInvert" });
+              if (code && code.data && code.data.trim()) {
+                resolve(code.data.trim());
+                return;
+              }
+
+              // 2. Intento con inversión (por si el fondo es oscuro o invertido)
+              code = jsQR(imgData.data, w, h, { inversionAttempts: "attemptBoth" });
+              if (code && code.data && code.data.trim()) {
+                resolve(code.data.trim());
+                return;
+              }
+            }
+
+            resolve(null);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function procesarArchivoQRSubido(file) {
+      if (!file) return;
+      mostrarToast("Analizando imagen del ticket QR...");
+      const statusTxt = document.getElementById('qr-status-text');
+      if (statusTxt) statusTxt.textContent = "Procesando código QR...";
+
+      try {
+        const qrData = await decodificarQRDeArchivo(file);
+        if (qrData) {
+          cerrarEscanerQR();
+          if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+          reproducirBeep();
+          procesarLecturaEscaneada(qrData);
+        } else {
+          mostrarAlertaTicket(
+            "No se detectó un código QR legible en la imagen. Verifique que el código esté nítido, enfocado y no recortado.",
+            "QR NO ENCONTRADO"
+          );
+          if (statusTxt) statusTxt.textContent = "QR no detectado. Intente con otra imagen.";
+        }
+      } catch (err) {
+        console.error("Error al decodificar QR:", err);
+        mostrarAlertaTicket("Error al leer el archivo de imagen: " + (err.message || err), "ERROR DE LECTURA");
+      }
+    }
+
+    // Pegar imagen desde el portapapeles (Ctrl+V) en cualquier parte de la pantalla
+    window.addEventListener('paste', (e) => {
+      const clipboard = e.clipboardData || window.clipboardData;
+      if (clipboard && clipboard.items) {
+        for (let item of clipboard.items) {
+          if (item.type.indexOf('image') !== -1) {
+            const file = item.getAsFile();
+            if (file) {
+              e.preventDefault();
+              procesarArchivoQRSubido(file);
+              break;
+            }
+          }
+        }
+      }
+    });
+
+    // Arrastrar y soltar archivos de imagen QR
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('drop', (e) => {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        const file = e.dataTransfer.files[0];
+        if (file.type.startsWith('image/')) {
+          e.preventDefault();
+          procesarArchivoQRSubido(file);
+        }
+      }
+    });
+
+    /* ══════════════════════════════════════════════════════════════════
+       PROCESAMIENTO DE LECTURAS (QR CÁMARA / IMAGEN + LECTOR USB / BLUETOOTH)
+       ══════════════════════════════════════════════════════════════════ */
+    async function procesarLecturaEscaneada(codigoStr, permitirDuplicado = false) {
+      cerrarAlertaTicket();
+      console.log("[SCAN] Código detectado:", codigoStr);
+
+      const picoVal = parseInt(document.getElementById('input-pico').value || '0') || 0;
+      const operador = document.getElementById('input-operador').value.trim() || 'Operador QR';
+      const observaciones = document.getElementById('input-obs').value.trim();
+      const chkPrueba = document.getElementById('chk-ignorar-cierre');
+
+      const payload = {
+        qr_text: codigoStr,
+        linea: lineaActiva,
+        modo: modoCarga,
+        cajas_pico: picoVal,
+        operador: operador,
+        observaciones: observaciones,
+        permitir_duplicado: Boolean(permitirDuplicado),
+        nuevo_talonario: Boolean(permitirDuplicado),
+        ignorar_cierre: chkPrueba ? chkPrueba.checked : false
+      };
+
+      try {
+        const res = await safeFetch("/api/envolvedora/scan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (data.success && data.resultado) {
+          const r = data.resultado;
+          const horaCorte = (r.timestamp ? r.timestamp.split(' ')[1] : new Date().toLocaleTimeString());
+          mostrarToast(`🎯 ¡QR Registrado con éxito! Ticket #${data.ticket} · ${r.paletas} paleta (+${r.cajas} cajas en ${r.linea}) · Hora Corte: ${horaCorte}`);
+
+          if (r.aviso_salto) {
+            const esCambio = (r.tipo_salto === 'cambio_talonario');
+            mostrarAlertaTicket(
+              r.aviso_salto,
+              esCambio ? "CAMBIO DE TALONARIO REGISTRADO" : "SALTO DE SECUENCIA DETECTADO",
+              esCambio ? "info" : "warning"
+            );
+          }
+
+          // Cargar datos en los inputs para feedback visual
+          document.getElementById('input-ticket-ini').value = r.proximo_ticket_sugerido;
+          document.getElementById('input-pico').value = 0;
+          await cargarDatosLinea();
+        } else {
+          let actionHtml = '';
+          if (data.is_duplicate) {
+            window._ultimoCodigoScanDup = codigoStr;
+            actionHtml = `<button type="button" onclick="procesarLecturaEscaneada(window._ultimoCodigoScanDup, true)" style="background:#0369A1;color:#FFFFFF;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">🔄 Confirmar como Nuevo Talonario (registrar igual)</button>`;
+          }
+          mostrarAlertaTicket(data.error || "No se pudo procesar el código escaneado.", "ERROR DE ESCANEO", "error", actionHtml);
+        }
+      } catch (err) {
+        console.error("Error enviando scan:", err);
+        mostrarAlertaTicket("Error de comunicación al validar el código escaneado.", "ERROR DE COMUNICACIÓN");
+      }
+    }
+
+    /* ══════════════════════════════════════════════════════════════════
+       LISTENER PARA LECTORES FÍSICOS USB / BLUETOOTH (KEYBOARD WEDGE)
+       ══════════════════════════════════════════════════════════════════ */
+    let usbScanBuffer = "";
+    let lastKeyTime = 0;
+
+    window.addEventListener("keydown", (e) => {
+      // Ignorar si el usuario está escribiendo manualmente en observaciones u operador
+      const activeEl = document.activeElement;
+      if (activeEl && (activeEl.id === 'input-obs' || activeEl.id === 'input-operador')) {
+        return;
+      }
+
+      const now = Date.now();
+      const timeDiff = now - lastKeyTime;
+      lastKeyTime = now;
+
+      if (e.key === "Enter") {
+        if (usbScanBuffer.length >= 3 && timeDiff < 100) {
+          // Es una ráfaga de escáner de código de barras / QR USB
+          e.preventDefault();
+          const scanData = usbScanBuffer.trim();
+          usbScanBuffer = "";
+          const badge = document.getElementById('usb-badge-status');
+          if (badge) {
+            badge.style.background = '#FEF3C7';
+            badge.style.color = '#B45309';
+            setTimeout(() => {
+              badge.style.background = '#ECFDF5';
+              badge.style.color = '#059669';
+            }, 1000);
+          }
+          procesarLecturaEscaneada(scanData);
+        } else {
+          usbScanBuffer = "";
+        }
+      } else if (e.key.length === 1) {
+        // Los lectores de códigos envían teclas en ráfagas de menos de 60ms entre caracteres
+        if (timeDiff > 120) {
+          usbScanBuffer = "";
+        }
+        usbScanBuffer += e.key;
+      }
+    });
+
+    function renderizarTablaRecientes(cortes) {
+      const tbody = document.getElementById('tabla-recientes-body');
+      tbody.innerHTML = '';
+      document.getElementById('hist-total-lbl').textContent = `${cortes.length} cortes registrados`;
+
+      if (!cortes || cortes.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${ES_SOLO_ENVOLVEDORA ? 6 : 7}" style="text-align:center;color:var(--text-muted);padding:14px;">No hay tickets registrados en esta línea para el turno actual.</td></tr>`;
+        return;
+      }
+
+      cortes.forEach(c => {
+        const tr = document.createElement('tr');
+        const tsParts = String(c.timestamp || '').split(' ');
+        const fechaRaw = tsParts[0] || '';
+        const fSplit = fechaRaw.split('-');
+        const fechaFmt = fSplit.length === 3 ? `${fSplit[2]}/${fSplit[1]}/${fSplit[0]}` : fechaRaw;
+        const hora = tsParts[1] || c.timestamp || '--:--:--';
+        const fechaHoraDisplay = fechaFmt ? `${fechaFmt} · ${hora}` : hora;
+        const t1 = (c.ticket_inicio != null && c.ticket_fin != null && c.ticket_inicio !== c.ticket_fin)
+          ? `#${c.ticket_inicio} al #${c.ticket_fin}`
+          : `#${c.ticket_inicio ?? c.ticket_fin ?? '--'}`;
+        const t2 = (c.ticket_inicio_2 != null)
+          ? ((c.ticket_fin_2 != null && c.ticket_fin_2 !== c.ticket_inicio_2)
+            ? ` · 🔄 #${c.ticket_inicio_2} al #${c.ticket_fin_2}`
+            : ` · 🔄 #${c.ticket_inicio_2}`)
+          : '';
+        const ticketDisplay = `${t1}${t2}`;
+
+        const picoTag = (c.cajas_pico && c.cajas_pico > 0)
+          ? ` <span style="font-size:10px;color:#0284C7;font-weight:700;">(+${c.cajas_pico} pico)</span>`
+          : '';
+
+        const accionesTd = ES_SOLO_ENVOLVEDORA ? '' : `
+          <td data-label="Acciones">
+            <div class="env-row-actions">
+              <button type="button" class="btn-env-icon edit" onclick="abrirEditarCorteEnv(${c.id})" title="Editar corte #${c.id}">✏️ Editar</button>
+              <button type="button" class="btn-env-icon del" onclick="eliminarCorteEnv(${c.id})" title="Eliminar corte #${c.id}">🗑️ Eliminar</button>
+            </div>
+          </td>`;
+
+        tr.innerHTML = `
+          <td data-label="Fecha y Hora" style="font-family:var(--font-mono);font-weight:700;color:var(--polar-navy);"><span>${fechaHoraDisplay}</span></td>
+          <td data-label="Ticket(s)"><span><strong style="color:var(--polar-blue);">${ticketDisplay}</strong></span></td>
+          <td data-label="Paletas"><span><strong>${c.paletas_corte}</strong> pal</span></td>
+          <td data-label="Cajas" style="font-weight:700;color:var(--green-ok);"><span>+${c.cajas_conformes.toLocaleString()}${picoTag}</span></td>
+          <td data-label="Producto" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${c.producto}"><span>${c.producto}</span></td>
+          <td data-label="Operador"><span>${c.operador || 'Envolvedora'}</span></td>
+          ${accionesTd}
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function abrirEditarCorteEnv(corteId) {
+      try {
+        const res = await safeFetch(`/api/manual/corte/${corteId}`);
+        const json = await res.json();
+        if (!json.success || !json.corte) {
+          mostrarAlertaTicket(json.error || 'No se pudo cargar el corte para editar.', 'ERROR');
+          return;
+        }
+        const c = json.corte;
+        const tsParts = String(c.timestamp || '').split(' ');
+        document.getElementById('edit-env-id').value = c.id;
+        document.getElementById('edit-env-fecha').value = tsParts[0] || new Date().toISOString().slice(0, 10);
+        document.getElementById('edit-env-hora').value = (tsParts[1] || '08:00:00').slice(0, 5);
+        document.getElementById('edit-env-tini').value = c.ticket_inicio ?? '';
+        document.getElementById('edit-env-tfin').value = c.ticket_fin ?? c.ticket_inicio ?? '';
+        document.getElementById('edit-env-pico').value = c.cajas_pico ?? 0;
+        document.getElementById('edit-env-operador').value = c.operador || '';
+        document.getElementById('edit-env-obs').value = c.observaciones || '';
+        document.getElementById('edit-env-cpp').value = c.cajas_por_paleta || (estadoActualLinea ? estadoActualLinea.cajas_por_paleta : 90);
+        document.getElementById('modal-editar-corte-env').showModal();
+      } catch (e) {
+        mostrarAlertaTicket('Error de conexión al abrir edición del corte.', 'ERROR DE RED');
+      }
+    }
+
+    function cerrarEditarCorteEnv() {
+      const dlg = document.getElementById('modal-editar-corte-env');
+      if (dlg && dlg.open) dlg.close();
+    }
+
+    async function guardarEdicionCorteEnv() {
+      const id = document.getElementById('edit-env-id').value;
+      const fecha = document.getElementById('edit-env-fecha').value;
+      const hora = document.getElementById('edit-env-hora').value;
+      const tIni = parseInt(document.getElementById('edit-env-tini').value, 10);
+      const tFinRaw = document.getElementById('edit-env-tfin').value;
+      const tFin = tFinRaw !== '' ? parseInt(tFinRaw, 10) : tIni;
+      const pico = Math.max(0, parseInt(document.getElementById('edit-env-pico').value || '0', 10) || 0);
+      const cpp = parseInt(document.getElementById('edit-env-cpp').value || '90', 10) || 90;
+      const operador = document.getElementById('edit-env-operador').value.trim() || 'Operador Envolvedora';
+      const observaciones = document.getElementById('edit-env-obs').value.trim();
+
+      if (isNaN(tIni) || isNaN(tFin) || tFin < tIni) {
+        alert('El Ticket Final debe ser mayor o igual al Ticket Inicial.');
+        return;
+      }
+      const paletas = (tFin - tIni) + 1;
+      const ts = (fecha && hora) ? `${fecha} ${hora}:00` : undefined;
+
+      try {
+        const res = await safeFetch(`/api/manual/corte/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            timestamp: ts,
+            ticket_inicio: tIni,
+            ticket_fin: tFin,
+            paletas_corte: paletas,
+            cajas_por_paleta: cpp,
+            cajas_pico: pico,
+            operador: operador,
+            observaciones: observaciones
+          })
+        });
+        const json = await res.json();
+        if (json.success) {
+          cerrarEditarCorteEnv();
+          mostrarToast(`✅ Corte #${id} actualizado (${paletas} paletas)`);
+          await cargarDatosLinea(true);
+        } else {
+          alert(json.error || 'No se pudo actualizar el corte.');
+        }
+      } catch (e) {
+        alert('Error de red al guardar los cambios.');
+      }
+    }
+
+    async function eliminarCorteEnv(corteId) {
+      if (!confirm(`¿Deseas eliminar el corte #${corteId}? Esta acción recalculará los acumulados del turno.`)) {
+        return;
+      }
+      try {
+        const res = await safeFetch(`/api/manual/corte/${corteId}`, { method: 'DELETE' });
+        const json = await res.json();
+        if (json.success) {
+          mostrarToast(`🗑️ Corte #${corteId} eliminado correctamente`);
+          await cargarDatosLinea(true);
+        } else {
+          mostrarAlertaTicket(json.error || 'No se pudo eliminar el corte.', 'ERROR AL ELIMINAR');
+        }
+      } catch (e) {
+        mostrarAlertaTicket('Error de red al eliminar el corte.', 'ERROR DE RED');
+      }
+    }
+
+    // Inicializar y detectar parámetros de URL
+    document.addEventListener("DOMContentLoaded", () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      let _lineaGuardada = null;
+      try { _lineaGuardada = sessionStorage.getItem('dash_linea'); } catch (e) {}
+      if (urlParams.has('linea')) {
+        lineaActiva = urlParams.get('linea').toUpperCase();
+      } else if (/^L[1-4]$/.test(_lineaGuardada || '')) {
+        lineaActiva = _lineaGuardada;
+      }
+      if (!/^L[1-4]$/.test(lineaActiva)) lineaActiva = 'L4';
+      try { sessionStorage.setItem('dash_linea', lineaActiva); } catch (e) {}
+      setTurnoRegistro(turnoSeleccionado, false);
+      cambiarLinea(lineaActiva);
+
+      // Si viene por redirección directa de un QR (/t/... o ?ticket=...)
+      if (urlParams.has('ticket')) {
+        const ticketNum = urlParams.get('ticket');
+        document.getElementById('input-ticket-ini').value = ticketNum;
+        if (urlParams.get('auto') === '1') {
+          setTimeout(() => {
+            mostrarToast(`⚡ Ticket #${ticketNum} precargado desde QR`);
+            recalcularPrevisualizacion();
+          }, 600);
+        }
+      }
+
+      // La barra de direcciones no expone línea, SKU, ticket ni firma
+      try { window.history.replaceState(null, '', window.location.pathname); } catch (e) {}
+
+      // Actualizar automáticamente cada 5 segundos para reflejar de inmediato líneas activadas por supervisor
+      setInterval(cargarDatosLinea, 5000);
+    });
+  </script>
+
+  <!-- MODAL ESCÁNER QR CÁMARA + SUBIDA DE ARCHIVO (JSQR) -->
+  <div id="modal-scanner" class="qr-modal-overlay" style="display:none;">
+    <div class="qr-modal-card">
+      <div class="qr-modal-header">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:18px;">📷</span>
+          <strong style="font-size:14px;color:#FFFFFF;">Escanear o Subir Ticket QR</strong>
+        </div>
+        <button type="button" class="btn-qr-close" onclick="cerrarEscanerQR()">✕</button>
+      </div>
+      <div class="qr-video-wrapper" id="qr-video-wrapper">
+        <video id="qr-video" playsinline></video>
+        <canvas id="qr-canvas" style="display:none;"></canvas>
+        <div class="qr-target-box" id="qr-target-box">
+          <div class="qr-laser-line"></div>
+          <div class="corner-tl"></div>
+          <div class="corner-tr"></div>
+          <div class="corner-bl"></div>
+          <div class="corner-br"></div>
+        </div>
+
+        <!-- Panel alternativo cuando no hay cámara física disponible -->
+        <div id="qr-no-cam-panel"
+          style="display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:#0F172A;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:10;">
+          <div style="font-size:42px;margin-bottom:8px;">📷 ➔ 📁</div>
+          <strong style="color:#FFFFFF;font-size:15px;margin-bottom:6px;">No se detectó cámara web en esta PC</strong>
+          <p style="color:#94A3B8;font-size:12px;max-width:320px;margin-bottom:14px;line-height:1.4;">
+            Puedes subir la imagen o captura de tu ticket QR para procesarlo y registrar el corte con la <strong>hora
+              actual</strong>.
+          </p>
+          <button type="button" class="btn-action"
+            style="background:#0284C7;color:#FFFFFF;border:none;padding:10px 18px;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;"
+            onclick="document.getElementById('input-qr-modal-file').click()">
+            📁 Seleccionar Imagen del Ticket QR
+          </button>
+          <div style="color:#64748B;font-size:11px;margin-top:10px;">o pega con <kbd
+              style="background:#1E293B;padding:2px 6px;border-radius:4px;color:#94A3B8;">Ctrl + V</kbd></div>
+        </div>
+
+        <div id="qr-status-text" class="qr-status-pill">Apunte el código QR del ticket...</div>
+      </div>
+      <div class="qr-modal-footer">
+        <input type="file" id="input-qr-modal-file" accept="image/*" style="display:none;"
+          onchange="procesarArchivoQRSubido(this.files[0])" aria-label="Seleccionar archivo de imagen QR en modal">
+        <button type="button" class="btn-qr-tool" onclick="document.getElementById('input-qr-modal-file').click()"
+          style="background:#0284C7;border-color:#0369A1;">
+          📁 Subir Imagen
+        </button>
+        <button type="button" class="btn-qr-tool" id="btn-switch-cam" onclick="cambiarCamara()">🔄 Cambiar
+          Cámara</button>
+        <button type="button" class="btn-qr-tool" id="btn-torch" onclick="toggleLinterna()" style="display:none;">🔦
+          Linterna</button>
+        <button type="button" class="btn-qr-tool cancel" onclick="cerrarEscanerQR()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="cookie-consent-banner" role="region" aria-label="Aviso de cookies técnicas" style="display:none;position:fixed;bottom:12px;left:12px;right:12px;max-width:560px;margin:0 auto;z-index:9990;background:#0F172A;color:#F8FAFC;border:1px solid #334155;border-radius:12px;padding:12px 16px;box-shadow:0 12px 28px rgba(0,0,0,0.35);font-size:12px;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+    <span>Usamos cookies estrictamente técnicas para mantener tu sesión segura. <a href="/privacidad" style="color:#38BDF8;text-decoration:underline;">Privacidad</a> · <a href="/terminos" style="color:#38BDF8;text-decoration:underline;">Términos</a></span>
+    <button type="button" id="btn-cookie-ok" style="background:#0284C7;color:#FFF;border:none;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;">Entendido</button>
+  </div>
+  <script>
+    (function(){
+      try {
+        var b = document.getElementById('cookie-consent-banner');
+        if (b && !localStorage.getItem('minalba_cookie_consent_v1')) {
+          b.style.display = 'flex';
+          var btn = document.getElementById('btn-cookie-ok');
+          if (btn) btn.addEventListener('click', function(){
+            localStorage.setItem('minalba_cookie_consent_v1', '1');
+            b.style.display = 'none';
+          });
+        }
+      } catch(e) {}
+    })();
+  </script>
+  <!-- MODAL EDITAR CORTE ENVOLVEDORA -->
+  <dialog id="modal-editar-corte-env" class="env-edit-dialog" aria-label="Editar corte registrado">
+    <div class="env-edit-head">
+      <strong style="font-size:14px;">✏️ Editar Corte de Envolvedora</strong>
+      <button type="button" onclick="cerrarEditarCorteEnv()" style="background:none;border:none;color:#FFF;font-size:18px;cursor:pointer;" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="env-edit-body">
+      <input type="hidden" id="edit-env-id" />
+      <input type="hidden" id="edit-env-cpp" />
+      <div class="env-edit-grid">
+        <div>
+          <label class="form-label" for="edit-env-fecha">Fecha:</label>
+          <input type="date" id="edit-env-fecha" class="form-input" />
+        </div>
+        <div>
+          <label class="form-label" for="edit-env-hora">Hora:</label>
+          <input type="time" id="edit-env-hora" class="form-input" />
+        </div>
+      </div>
+      <div class="env-edit-grid">
+        <div>
+          <label class="form-label" for="edit-env-tini">Ticket Inicial:</label>
+          <input type="number" id="edit-env-tini" class="form-input" min="1" />
+        </div>
+        <div>
+          <label class="form-label" for="edit-env-tfin">Ticket Final:</label>
+          <input type="number" id="edit-env-tfin" class="form-input" min="1" />
+        </div>
+      </div>
+      <div class="env-edit-grid">
+        <div>
+          <label class="form-label" for="edit-env-pico">Cajas Pico:</label>
+          <input type="number" id="edit-env-pico" class="form-input" min="0" max="500" />
+        </div>
+        <div>
+          <label class="form-label" for="edit-env-operador">Operador:</label>
+          <input type="text" id="edit-env-operador" class="form-input" />
+        </div>
+      </div>
+      <div>
+        <label class="form-label" for="edit-env-obs">Observaciones:</label>
+        <input type="text" id="edit-env-obs" class="form-input" maxlength="300" />
+      </div>
+    </div>
+    <div class="env-edit-foot">
+      <button type="button" class="btn-env-icon" onclick="cerrarEditarCorteEnv()">Cancelar</button>
+      <button type="button" class="btn-env-icon edit" style="background:#002B49;color:#FFF;border-color:#002B49;" onclick="guardarEdicionCorteEnv()">💾 Guardar Cambios</button>
+    </div>
+  </dialog>
+
+  <script src="/static/js/mobile_drawer.js?v=1"></script>
+</body>
+
+</html>

@@ -1,0 +1,9 @@
+﻿flask>=3.1.0
+flask-cors>=6.0.0
+waitress>=3.0.0
+segno>=1.6.0
+openpyxl>=3.1.0
+pillow>=10.0.0
+pandas>=2.0.0
+numpy>=1.24.0
+plotly>=5.0.0

@@ -1,0 +1,381 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   SHARED MOBILE NAVIGATION DRAWER & RESPONSIVE TABLE UTILITIES
+   Planta Minalba San Pedro (RP06) · Empresas Polar
+   Implements modern-web-guidance: navigation-drawer, responsive-table, responsive-design
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.mobile-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 43, 73, 0.16);
+  background: #ffffff;
+  color: #002B49;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.mobile-menu-btn:hover {
+  background: #f0f9ff;
+  border-color: #0284c7;
+}
+
+.mobile-menu-btn:active {
+  transform: scale(0.96);
+}
+
+.mobile-menu-btn--dark {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.mobile-menu-btn--dark:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+/* Native <dialog> Navigation Drawer with scroll-snap swipe */
+.Drawer {
+  --drawer-width: min(20em, 82dvw, 100dvw - 24px);
+  --drawer-backdrop: 0;
+
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+  color: #0f172a;
+}
+
+.Drawer::backdrop {
+  background: #001a2e;
+  opacity: calc(var(--drawer-backdrop) * 0.55);
+}
+
+.Drawer-scroller {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--drawer-width) 100%;
+  overflow-x: scroll;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+
+.Drawer-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .Drawer-scroller {
+    scroll-behavior: smooth;
+  }
+}
+
+.Drawer-scroller::after {
+  content: '';
+  scroll-snap-align: end;
+  scroll-initial-target: nearest;
+}
+
+.Drawer-sheet {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100svh;
+  background: #ffffff;
+  color: #0f172a;
+  overflow-y: auto;
+  scroll-snap-align: start;
+  scrollbar-width: none;
+  box-shadow: 8px 0 32px rgba(0, 43, 73, 0.22);
+  border-right: 1px solid #e2e8f0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.Drawer-sheet::-webkit-scrollbar {
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .Drawer {
+    timeline-scope: --drawer-fade;
+    animation: fade-drawer-backdrop linear both;
+    animation-timeline: --drawer-fade;
+  }
+
+  .Drawer-scroller {
+    scroll-timeline: --drawer-fade x;
+  }
+
+  @property --drawer-backdrop {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+  }
+
+  @keyframes fade-drawer-backdrop {
+    0% { --drawer-backdrop: 1; }
+    100% { --drawer-backdrop: 0; }
+  }
+}
+
+.Drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 14px;
+  background: #002B49;
+  color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.Drawer-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.Drawer-brand img {
+  height: 24px;
+  width: auto;
+  background: #ffffff;
+  padding: 3px 8px;
+  border-radius: 6px;
+  object-fit: contain;
+}
+
+.Drawer-brand-text {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+.Drawer-brand-sub {
+  font-size: 10.5px;
+  color: #bae6fd;
+  font-weight: 500;
+}
+
+.Drawer-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.10);
+  color: #ffffff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.Drawer-close:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.Drawer-body {
+  padding: 12px 12px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.Drawer-section-title {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  padding: 0 8px 4px;
+}
+
+.Drawer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.Drawer-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #0f172a;
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.Drawer-link:hover {
+  background: #f1f5f9;
+  color: #002B49;
+}
+
+.Drawer-link.is-active {
+  background: #e0f2fe;
+  color: #002B49;
+  border-color: #bae6fd;
+  font-weight: 700;
+}
+
+.Drawer-link-badge {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.Drawer-link.is-active .Drawer-link-badge {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.Drawer-footer {
+  padding: 12px 14px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  font-size: 11px;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Responsive table wrapper (modern-web-guidance: responsive-table) */
+.mwg-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mwg-table-wrapper table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+
+.mwg-table-wrapper thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+@container (width < 640px) {
+  .mwg-table-wrapper.mwg-stack-cards table,
+  .mwg-table-wrapper.mwg-stack-cards thead,
+  .mwg-table-wrapper.mwg-stack-cards tbody,
+  .mwg-table-wrapper.mwg-stack-cards tr,
+  .mwg-table-wrapper.mwg-stack-cards th,
+  .mwg-table-wrapper.mwg-stack-cards td {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .mwg-table-wrapper.mwg-stack-cards thead {
+    display: none !important;
+  }
+
+  .mwg-table-wrapper.mwg-stack-cards tbody tr {
+    margin-block-end: 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #ffffff;
+    padding: 10px 12px;
+    box-shadow: 0 1px 3px rgba(0, 43, 73, 0.04);
+  }
+
+  .mwg-table-wrapper.mwg-stack-cards tbody td {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 0 !important;
+    border-bottom: 1px solid #f1f5f9;
+    text-align: right;
+    max-width: none !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    word-break: break-word;
+  }
+
+  .mwg-table-wrapper.mwg-stack-cards tbody td:last-child {
+    border-bottom: none;
+  }
+
+  .mwg-table-wrapper.mwg-stack-cards tbody td::before {
+    content: attr(data-label);
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  .mwg-table-wrapper.mwg-stack-cards tbody td[colspan]::before {
+    display: none !important;
+  }
+
+  .mwg-table-wrapper.mwg-stack-cards tbody td[colspan] {
+    display: block !important;
+    text-align: center !important;
+    padding: 20px 10px !important;
+    border-bottom: none !important;
+  }
+
+  .mwg-table-wrapper.mwg-stack-cards tbody td[colspan] > div {
+    max-width: 100% !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .table-card .table-header,
+  .table-card > div:first-child {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+}

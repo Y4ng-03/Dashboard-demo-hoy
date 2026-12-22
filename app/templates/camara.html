@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <script src="/static/js/auth_guard.js"></script>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>Visión Artificial · Cámara Baumer VeriSens XF200 · Planta Minalba (RP06)</title>
+  <link rel="icon" type="image/x-icon" href="/static/favicon.ico?v=2"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/img/minalba_favicon.png?v=2"/>
+  <link rel="apple-touch-icon" href="/static/img/minalba_favicon.png?v=2"/>
+  <link rel="stylesheet" href="/static/css/mobile_drawer.css?v=1"/>
+  <!-- Tipografía local del sistema (cumple CSP style-src 'self') -->
+  <style>
+    :root {
+      --canvas: #090D16;
+      --card-bg: #0F172A;
+      --card-alt: #1E293B;
+      --hairline: #334155;
+      --polar-navy: #002B49;
+      --polar-blue: #009EE3;
+      --polar-cyan: #38BDF8;
+      --green-ok: #10B981;
+      --red-nok: #EF4444;
+      --amber-warn: #F59E0B;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--canvas);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Navigation Bar */
+    .cam-navbar {
+      background: #0B1120;
+      border-bottom: 1px solid var(--hairline);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      height: 30px;
+      width: auto;
+      background: #FFFFFF;
+      padding: 5px 10px;
+      border-radius: 8px;
+      object-fit: contain;
+    }
+
+    .brand-titles h1 {
+      font-size: 15px;
+      font-weight: 800;
+      color: #FFFFFF;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-titles span {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-cam {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 1px solid transparent;
+    }
+
+    .btn-cam-primary {
+      background: #0284C7;
+      color: #FFFFFF;
+      border-color: #38BDF8;
+    }
+    .btn-cam-primary:hover {
+      background: #0369A1;
+      transform: translateY(-1px);
+    }
+
+    .btn-cam-ghost {
+      background: var(--card-alt);
+      color: var(--text-main);
+      border-color: var(--hairline);
+    }
+    .btn-cam-ghost:hover {
+      background: #334155;
+      color: #FFFFFF;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .status-badge.online {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34D399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .status-badge.offline {
+      background: rgba(239, 68, 68, 0.15);
+      color: #F87171;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    /* Main Container */
+    .cam-container {
+      flex: 1;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 20px;
+    }
+
+    @media (max-width: 960px) {
+      .cam-container {
+        grid-template-columns: 1fr;
+        padding: 12px;
+        gap: 14px;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .cam-navbar {
+        padding: 10px 12px;
+        gap: 8px;
+        flex-wrap: nowrap;
+      }
+      .brand-group {
+        min-width: 0;
+        gap: 8px;
+      }
+      .brand-logo {
+        height: 26px;
+        padding: 3px 7px;
+      }
+      .brand-titles h1 {
+        font-size: 13.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .brand-titles > span {
+        display: none;
+      }
+      .nav-actions .btn-cam {
+        display: none;
+      }
+      .status-badge {
+        padding: 4px 9px;
+        font-size: 10px;
+      }
+      .stream-header {
+        padding: 10px 12px;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .stream-hud {
+        font-size: 10px !important;
+        padding: 6px 8px !important;
+      }
+    }
+
+    /* Video Viewer */
+    .stream-card {
+      background: var(--card-bg);
+      border: 1px solid var(--hairline);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+    }
+
+    .stream-header {
+      padding: 12px 18px;
+      background: #0B1120;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .stream-header h2 {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #F8FAFC;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stream-screen {
+      position: relative;
+      background: #000000;
+      min-height: 480px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .stream-screen img {
+      max-width: 100%;
+      max-height: 650px;
+      width: auto;
+      height: auto;
+      display: block;
+      object-fit: contain;
+      image-rendering: auto;
+    }
+
+    .stream-hud {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #E2E8F0;
+      line-height: 1.5;
+      pointer-events: none;
+    }
+
+    .stream-result-stamp {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+
+    .stamp-ok {
+      background: rgba(16, 185, 129, 0.9);
+      color: #FFFFFF;
+      border: 1px solid #34D399;
+    }
+
+    .stamp-nok {
+      background: rgba(239, 68, 68, 0.9);
+      color: #FFFFFF;
+      border: 1px solid #F87171;
+    }
+
+    /* KPI Metrics Panel */
+    .metrics-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .metric-panel {
+      background: var(--card-bg);
+      border: 1px solid var(--hairline);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--card-alt);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .stat-lbl {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 900;
+      margin-top: 4px;
+    }
+
+    .val-ok { color: var(--green-ok); }
+    .val-nok { color: var(--red-nok); }
+    .val-warn { color: var(--amber-warn); }
+    .val-cyan { color: var(--polar-cyan); }
+
+    .info-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .info-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      background: var(--card-alt);
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .info-item span:first-child {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .info-item span:last-child {
+      color: #FFFFFF;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    .action-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .btn-sync-hw {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0284C7, #0369A1);
+      color: #FFFFFF;
+      border: 1px solid #38BDF8;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+    }
+    .btn-sync-hw:hover {
+      background: linear-gradient(135deg, #0369A1, #075985);
+      transform: translateY(-1px);
+    }
+
+    .sync-toast {
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      background: rgba(16, 185, 129, 0.15);
+      color: #34D399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      display: none;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Menú Móvil Deslizable (<dialog> Navigation Drawer) -->
+  <dialog class="Drawer" id="drawer" aria-label="Menú de navegación">
+    <div class="Drawer-scroller">
+      <nav class="Drawer-sheet">
+        <div class="Drawer-header">
+          <div class="Drawer-brand">
+            <img src="/static/img/minalba_logo_legacy.png?v=3" alt="Minalba" />
+            <div>
+              <div class="Drawer-brand-text">Planta Minalba</div>
+              <div class="Drawer-brand-sub">Cámara Baumer · L4</div>
+            </div>
+          </div>
+          <button type="button" class="Drawer-close" id="drawer-close" aria-label="Cerrar menú" autofocus>✕</button>
+        </div>
+        <div class="Drawer-body">
+          <div>
+            <div class="Drawer-section-title">Módulos del Sistema</div>
+            <ul class="Drawer-list">
+              <li><a class="Drawer-link" href="/gerencia">📊 Dashboard General</a></li>
+              <li><a class="Drawer-link" href="/linea/L4">🏭 Dashboard Línea 4</a></li>
+              <li><a class="Drawer-link" href="/envolvedora?linea=L4">📦 Envolvedora L4</a></li>
+              <li><a class="Drawer-link" href="/sinoptico">🖥️ Sinóptico PLC</a></li>
+              <li><a class="Drawer-link is-active" href="/camara">📷 Cámara Baumer L4</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="Drawer-footer">
+          <span>Empresas Polar · Dashboard 4.0</span>
+        </div>
+      </nav>
+    </div>
+  </dialog>
+
+  <!-- Top Navigation Bar -->
+  <header class="cam-navbar">
+    <div class="brand-group">
+      <button type="button" class="mobile-menu-btn mobile-menu-btn--dark" id="drawer-open" aria-label="Abrir menú" aria-expanded="false" aria-controls="drawer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <line x1="4" y1="6" x2="20" y2="6"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+      </button>
+      <img src="/static/img/minalba_logo_legacy.png?v=3" alt="Minalba Logo" class="brand-logo" onerror="this.onerror=null; this.src='/static/favicon.ico';"/>
+      <div class="brand-titles">
+        <h1>
+          <span>📷</span>
+          Cámara Baumer VeriSens XF200
+        </h1>
+        <span>Inspección Óptica de Termoencogible · Línea 4 Minalba Sparkling (RP06)</span>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <div id="cam-badge" class="status-badge offline">
+        <span class="pulse-dot"></span>
+        <span id="cam-badge-label">Conectando...</span>
+      </div>
+
+      <a href="/linea/L4" class="btn-cam btn-cam-primary">
+        <span>🏭</span>
+        <span>Dashboard L4</span>
+      </a>
+
+      <a href="/gerencia" class="btn-cam btn-cam-ghost">
+        <span>📊</span>
+        <span>Gerencia</span>
+      </a>
+
+      <a href="/envolvedora?linea=L4" class="btn-cam btn-cam-ghost">
+        <span>📦</span>
+        <span>Envolvedora</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="cam-container">
+    
+    <!-- Left: Live Video Stream -->
+    <section class="stream-card">
+      <div class="stream-header">
+        <h2>
+          <span>🎯</span>
+          <span>Transmisión en Vivo de Inspección Óptica</span>
+        </h2>
+        <span id="stream-fps-badge" style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);">Refresco: ~1.0s · BMP RAW</span>
+      </div>
+
+      <div class="stream-screen">
+        <img id="cam-stream-img" src="/api/camara/imagen" alt="Cámara Baumer VeriSens XF200" onerror="this.src='/static/img/empty_preview.png';"/>
+        
+        <div class="stream-hud" id="stream-hud">
+          <div>IP: 10.0.0.55:8080 · Wi-Fi (Ewon_Wifi_AP)</div>
+          <div>Net Polar: 192.168.208.43:5000</div>
+          <div id="hud-job">Receta: Sparkling 500mL.app</div>
+          <div id="hud-frame">Frame: #---</div>
+        </div>
+
+        <div class="stream-result-stamp stamp-ok" id="stream-stamp">
+          <span id="stamp-text">OK</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Metrics & Controls Panel -->
+    <aside class="metrics-col">
+      
+      <!-- Counters Box -->
+      <div class="metric-panel">
+        <div class="panel-title">
+          <span>Contadores de Inspección (Hardware)</span>
+          <span style="font-size:10px;color:var(--polar-cyan);">EN VIVO</span>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-lbl">Conformes (OK)</div>
+            <div class="stat-val val-ok" id="stat-ok">0</div>
+          </div>
+
+          <div class="stat-box">
+            <div class="stat-lbl">Rechazos (NOK)</div>
+            <div class="stat-val val-nok" id="stat-nok">0</div>
+          </div>
+
+          <div class="stat-box">
+            <div class="stat-lbl">Total Paquetes</div>
+            <div class="stat-val val-cyan" id="stat-total">0</div>
+          </div>
+
+          <div class="stat-box">
+            <div class="stat-lbl">% Falla / Merma</div>
+            <div class="stat-val val-warn" id="stat-fail-pct">0.0%</div>
+          </div>
+        </div>
+
+        <div class="action-box">
+          <button class="btn-sync-hw" id="btn-sync" onclick="sincronizarHardware()">
+            <span>⚡</span>
+            <span>Sincronizar Contador con Dashboard</span>
+          </button>
+          <div class="sync-toast" id="sync-toast"></div>
+        </div>
+      </div>
+
+      <!-- Network and Hardware Details -->
+      <div class="metric-panel">
+        <div class="panel-title">
+          <span>Diagnóstico de Red y Sensor</span>
+        </div>
+
+        <div class="info-list">
+          <div class="info-item">
+            <span>Hardware:</span>
+            <span>Baumer VeriSens XF200</span>
+          </div>
+
+          <div class="info-item">
+            <span>IP Cámara:</span>
+            <span style="color:#38BDF8;">10.0.0.55:8080</span>
+          </div>
+
+          <div class="info-item">
+            <span>Host Dual (Wi-Fi):</span>
+            <span>10.0.0.58</span>
+          </div>
+
+          <div class="info-item">
+            <span>Red Polar (Ethernet):</span>
+            <span style="color:#10B981;">192.168.208.43</span>
+          </div>
+
+          <div class="info-item">
+            <span>Receta Activa:</span>
+            <span id="info-job">Sparkling 500mL</span>
+          </div>
+
+          <div class="info-item">
+            <span>Último Resultado:</span>
+            <span id="info-res" style="color:var(--green-ok);">OK</span>
+          </div>
+
+          <div class="info-item">
+            <span>Causa Rechazo:</span>
+            <span id="info-causa" style="color:var(--text-muted);font-size:11px;">Ninguna</span>
+          </div>
+
+          <div class="info-item">
+            <span>Última Trama:</span>
+            <span id="info-sync">--:--:--</span>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+  </main>
+
+  <script>
+    const imgEl = document.getElementById('cam-stream-img');
+    const badgeEl = document.getElementById('cam-badge');
+    const badgeLabel = document.getElementById('cam-badge-label');
+    const statOk = document.getElementById('stat-ok');
+    const statNok = document.getElementById('stat-nok');
+    const statTotal = document.getElementById('stat-total');
+    const statFailPct = document.getElementById('stat-fail-pct');
+    const hudJob = document.getElementById('hud-job');
+    const hudFrame = document.getElementById('hud-frame');
+    const infoJob = document.getElementById('info-job');
+    const infoRes = document.getElementById('info-res');
+    const infoCausa = document.getElementById('info-causa');
+    const infoSync = document.getElementById('info-sync');
+    const streamStamp = document.getElementById('stream-stamp');
+    const stampText = document.getElementById('stamp-text');
+    const syncToast = document.getElementById('sync-toast');
+
+    let _lastFrameId = null;
+
+    function refreshCameraStatus() {
+      fetch('/api/camara/status?_t=' + Date.now())
+        .then(r => r.json())
+        .then(data => {
+          if (!data) return;
+
+          const online = !!data.conectada;
+          if (online) {
+            badgeEl.className = 'status-badge online';
+            badgeLabel.textContent = 'En Línea (10.0.0.55)';
+            badgeEl.title = 'Cámara Baumer XF200 conectada';
+          } else {
+            badgeEl.className = 'status-badge offline';
+            if (data.diagnostico_red && data.diagnostico_red.includes('169.254.')) {
+              badgeLabel.textContent = 'Sin IP 10.0.0.x (Ewon sin DHCP)';
+            } else {
+              badgeLabel.textContent = data.error_mensaje ? 'Reconectando AP...' : 'Desconectada';
+            }
+            badgeEl.title = data.diagnostico_red || data.error_mensaje || 'Cámara sin conexión';
+          }
+
+          const ok = data.pases_acumulados || 0;
+          const nok = data.fallas_acumuladas || 0;
+          const tot = data.total_inspecciones || (ok + nok);
+          const pct = data.porcentaje_falla != null ? data.porcentaje_falla : 0.0;
+
+          statOk.textContent = ok.toLocaleString();
+          statNok.textContent = nok.toLocaleString();
+          statTotal.textContent = tot.toLocaleString();
+          statFailPct.textContent = pct.toFixed(1) + '%';
+
+          const job = data.job_activo || 'Sparkling 500mL.app';
+          const frame = data.ultimo_frame || '---';
+          hudJob.textContent = 'Receta: ' + job;
+          hudFrame.textContent = 'Frame: #' + frame;
+          infoJob.textContent = job.replace('.app', '');
+
+          const res = data.ultimo_resultado || 'OK';
+          infoRes.textContent = res;
+          infoRes.style.color = (res === 'OK') ? '#10B981' : '#EF4444';
+
+          if (res === 'OK') {
+            streamStamp.className = 'stream-result-stamp stamp-ok';
+            stampText.textContent = 'CONFORME (OK)';
+          } else {
+            streamStamp.className = 'stream-result-stamp stamp-nok';
+            stampText.textContent = 'RECHAZO (NOK)';
+          }
+
+          infoCausa.textContent = data.ultima_causa || 'Ninguna (Conforme)';
+          if (data.ultimo_sync) {
+            infoSync.textContent = data.ultimo_sync.split(' ')[1] || data.ultimo_sync;
+          }
+
+          // Si cambio el frame o si esta online, refrescar la imagen
+          if (online && frame !== _lastFrameId) {
+            _lastFrameId = frame;
+            imgEl.src = '/api/camara/imagen?_t=' + Date.now();
+          }
+        })
+        .catch(err => {
+          badgeEl.className = 'status-badge offline';
+          badgeLabel.textContent = 'Error de Conexión';
+        });
+    }
+
+    function sincronizarHardware() {
+      const btn = document.getElementById('btn-sync');
+      btn.disabled = true;
+      btn.textContent = 'Sincronizando...';
+
+      fetch('/api/camara/sincronizar', { method: 'POST' })
+        .then(r => r.json())
+        .then(res => {
+          btn.disabled = false;
+          btn.innerHTML = '<span>⚡</span><span>Sincronizar Contador con Dashboard</span>';
+          syncToast.style.display = 'block';
+          if (res.success) {
+            syncToast.style.background = 'rgba(16, 185, 129, 0.15)';
+            syncToast.style.color = '#34D399';
+            syncToast.style.borderColor = 'rgba(16, 185, 129, 0.3)';
+            syncToast.textContent = res.message || 'Sincronización exitosa con hardware Baumer.';
+          } else {
+            syncToast.style.background = 'rgba(239, 68, 68, 0.15)';
+            syncToast.style.color = '#F87171';
+            syncToast.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+            syncToast.textContent = res.error || 'No se pudo sincronizar.';
+          }
+          setTimeout(() => { syncToast.style.display = 'none'; }, 4000);
+          refreshCameraStatus();
+        })
+        .catch(e => {
+          btn.disabled = false;
+          btn.innerHTML = '<span>⚡</span><span>Sincronizar Contador con Dashboard</span>';
+          syncToast.style.display = 'block';
+          syncToast.style.background = 'rgba(239, 68, 68, 0.15)';
+          syncToast.style.color = '#F87171';
+          syncToast.textContent = 'Error de red al sincronizar.';
+          setTimeout(() => { syncToast.style.display = 'none'; }, 4000);
+        });
+    }
+
+    // Intervalo de sondeo regular a la camara
+    setInterval(refreshCameraStatus, 800);
+    refreshCameraStatus();
+  </script>
+  <script src="/static/js/mobile_drawer.js?v=1"></script>
+</body>
+</html>
