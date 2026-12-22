@@ -990,6 +990,8 @@ def api_parada_manual():
 
     comentarios = data.get("comentarios", "").strip()
 
+    linea = normalizar_linea(data.get("linea") or "L4")
+
     p_id = registrar_parada(
 
         inicio=inicio,
@@ -998,7 +1000,7 @@ def api_parada_manual():
 
         causa=causa,
 
-        linea="L4",
+        linea=linea,
 
         turno=turno_actual(),
 
@@ -1009,6 +1011,8 @@ def api_parada_manual():
         operador=operador
 
     )
+
+    _KPI_CACHE.clear()
 
     return jsonify({"success": True, "parada_id": p_id})
 
