@@ -14314,13 +14314,6 @@ async function refreshManualLine(linea) {
     // 1. CAT (TURNO) — Semáforo unificado (Rojo / Amarillo / Verde)
     animarNumero('man-kpi-cat', catLinea, 1, '%');
     const colorManCat = catLinea >= 85.0 ? '#10B981' : (catLinea >= 70.0 ? '#F59E0B' : '#EF4444');
-    const elManCatText = document.getElementById('man-kpi-cat');
-    if (elManCatText) elManCatText.style.color = colorManCat;
-    const elManBarCat = document.getElementById('man-bar-cat');
-    if (elManBarCat) {
-      elManBarCat.style.width = Math.min(100, Math.max(0, catLinea)) + '%';
-      elManBarCat.style.background = colorManCat;
-    }
     const elManCajasCat = document.getElementById('man-cajas-cat');
     if (elManCajasCat) {
       elManCajasCat.textContent = estaParadaMan ? '0 / 0 cj' : ((cajasTot || 0).toLocaleString('es-VE') + ' / ' + (metaCajas || 0).toLocaleString('es-VE') + ' cj');
@@ -16353,12 +16346,15 @@ async function guardarJustificacion(e) {
     ? lineaActiva
     : 'L4';
 
+  const durMinVal = parseFloat(document.getElementById('just-duracion-min').value);
+
   const payload = {
 
     parada_id: paradaId,
     linea: lineaAct,
     inicio: inicioTs,
     fin: finTs,
+    duracion_min: (!isNaN(durMinVal) && durMinVal > 0) ? durMinVal : null,
     causa: document.getElementById('just-causa').value,
     tipo_parada: document.getElementById('just-tipo').value,
     comentarios: document.getElementById('just-comentarios').value,

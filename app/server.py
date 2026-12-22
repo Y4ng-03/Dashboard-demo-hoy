@@ -991,6 +991,15 @@ def api_parada_manual():
     comentarios = data.get("comentarios", "").strip()
 
     linea = normalizar_linea(data.get("linea") or "L4")
+    dur_min_raw = data.get("duracion_min")
+    dur_s = None
+    try:
+        if dur_min_raw not in (None, ""):
+            val_m = float(dur_min_raw)
+            if val_m > 0:
+                dur_s = val_m * 60.0
+    except (TypeError, ValueError):
+        dur_s = None
 
     p_id = registrar_parada(
 
@@ -1003,6 +1012,8 @@ def api_parada_manual():
         linea=linea,
 
         turno=turno_actual(),
+
+        duracion_s=dur_s,
 
         tipo_parada=tipo_parada,
 

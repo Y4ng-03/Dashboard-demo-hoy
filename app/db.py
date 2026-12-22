@@ -1423,6 +1423,8 @@ def registrar_parada(inicio, fin=None, causa="Sin justificar", linea="L4", turno
                 t_inicio = datetime.strptime(inicio[:19], "%Y-%m-%d %H:%M:%S")
                 t_fin = datetime.strptime(fin[:19], "%Y-%m-%d %H:%M:%S")
                 dur = (t_fin - t_inicio).total_seconds()
+                if dur < 0:
+                    dur += 86400.0
             except Exception:
                 dur = 0.0
         else:
@@ -1455,7 +1457,7 @@ def registrar_parada(inicio, fin=None, causa="Sin justificar", linea="L4", turno
         inicio, fin, round(dur, 1) if dur else None,
         causa, tipo_parada, linea,
         turno or turno_actual(),
-        1 if (causa != "Sin justificar" and comentarios) else 0,
+        1 if (causa and causa != "Sin justificar") else 0,
         operador, comentarios
     ))
     conn.commit()
@@ -8836,7 +8838,15 @@ def get_kpis_linea_manual(linea="L1", turno_filtro=None, fecha_str=None):
             paletas_totales = max(paletas_totales, int(round(cajas_totales / max(1, cajas_x_paleta))))
     cajas_mermas = sum(int(c.get("cajas_mermas") or 0) for c in cortes)
     minutos_operativos = sum(float(c.get("minutos_operativos") or 0) for c in cortes)
-    minutos_parada = sum(float(c.get("minutos_parada") or 0) for c in cortes)
+    if es_dia:
+        minutos_parada = round(
+            _obtener_paradas_reportadas_turno_min(linea, fecha_str, "T1", cortes=cortes)
+            + _obtener_paradas_reportadas_turno_min(linea, fecha_str, "T2", cortes=[]),
+            1,
+        )
+    else:
+        turno_eff_p = "T2" if str(turno_code).upper() == "T2" else "T1"
+        minutos_parada = _obtener_paradas_reportadas_turno_min(linea, fecha_str, turno_eff_p, cortes=cortes)
     cumplimiento_pct = round((cajas_totales / meta_cajas) * 100.0, 1) if meta_cajas > 0 else 0.0
 
     ts_ult = str(ultimo.get("timestamp") or "")
