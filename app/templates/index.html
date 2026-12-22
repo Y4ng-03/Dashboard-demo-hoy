@@ -14329,6 +14329,13 @@ async function refreshManualLine(linea) {
     // 1. CAT (TURNO) — Semáforo unificado (Rojo / Amarillo / Verde)
     animarNumero('man-kpi-cat', catLinea, 1, '%');
     const colorManCat = catLinea >= 85.0 ? '#10B981' : (catLinea >= 70.0 ? '#F59E0B' : '#EF4444');
+    const elManCatText = document.getElementById('man-kpi-cat');
+    if (elManCatText) elManCatText.style.color = colorManCat;
+    const elManBarCat = document.getElementById('man-bar-cat');
+    if (elManBarCat) {
+      elManBarCat.style.width = Math.min(100, Math.max(0, catLinea)) + '%';
+      elManBarCat.style.background = colorManCat;
+    }
     const elManCajasCat = document.getElementById('man-cajas-cat');
     if (elManCajasCat) {
       elManCajasCat.textContent = estaParadaMan ? '0 / 0 cj' : ((cajasTot || 0).toLocaleString('es-VE') + ' / ' + (metaCajas || 0).toLocaleString('es-VE') + ' cj');
