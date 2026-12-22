@@ -2522,6 +2522,10 @@ def get_kpis(ventana_minutos=60, linea="L4", turno_filtro=None, fecha_str=None):
                 producto_activo=cat_cpp.get("producto_activo"),
                 retornar_detalle=True,
             )
+            to_b_l4 = float(det_prod_l4.get("to_bruto_min") or 0.0)
+            to_n_l4 = float(det_prod_l4.get("to_neto_min") or 0.0)
+            if to_b_l4 > 0:
+                disponibilidad = min(100.0, max(0.0, round((to_n_l4 / to_b_l4) * 100.0, 1)))
         else:
             productividad = 0.0
             det_prod_l4 = {}
@@ -5811,7 +5815,7 @@ def get_kpis_gerencia(turno_filtro=None, fecha_str=None):
                 tot_l4 = int(cur_cal_l4["total_cnt"] or 0)
                 ok_l4 = int(cur_cal_l4["ok_cnt"] or 0)
                 calidad = round((ok_l4 / tot_l4) * 100.0, 1) if tot_l4 > 0 else float(k_manual.get("calidad_pct") or 0.0)
-                disp = float(k_manual.get("disponibilidad_pct") or 96.2)
+                disp = float(k_manual.get("disponibilidad_pct") or 0.0)
                 cadencia = float(k_manual.get("ritmo_real_cajas_h") or 210.0)
                 estado = "EN PRODUCCIÓN"
             else:
