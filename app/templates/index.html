@@ -14576,19 +14576,18 @@ async function refreshManualLine(linea) {
       }
     }
 
-    // (D) Velocímetro Tiempo Operativo Neto (min) vs Tiempo Bruto del Turno (cada parada resta directo al TO)
+    // (D) Velocímetro % Tiempo Operativo de la Línea (Disponibilidad vs 90%)
     const toBrutoMan = Math.max(60, Math.round(Number(data.to_bruto_min || ((data.minutos_operativos_total || 0) + (data.minutos_parada_total || 0)) || 510)));
     const paradasMinMan = Math.max(0, Math.round(Number(data.minutos_parada_total || 0)));
     const toNetoMan = Math.max(0, Math.round(Number(data.to_neto_min != null ? data.to_neto_min : (toBrutoMan - paradasMinMan))));
-    const metaTo90 = Math.round(toBrutoMan * 0.90);
-    renderVelocimetroManual('velocimetro-disp', toNetoMan, 0, toBrutoMan, ' min', metaTo90, '90% TO', true, sinCortes || estaParadaMan);
+    renderVelocimetroManual('velocimetro-disp', dispPct, 0, 100, '%', 90.0, 'Meta 90%', true, sinCortes || estaParadaMan);
     const elSubDisp = document.getElementById('sub-man-disp');
     if (elSubDisp) {
       elSubDisp.textContent = estaParadaMan
         ? 'Línea Detenida'
         : (sinCortes
-            ? `TO: 0 min · Paradas: ${paradasMinMan} min`
-            : `TO: ${toNetoMan}/${toBrutoMan} min · Paradas: -${paradasMinMan} min (${dispPct.toFixed(1)}%)`);
+            ? `Tiempo Operativo de la Línea · Paradas: ${paradasMinMan} min`
+            : `Tiempo Operativo de la Línea · Paradas: -${paradasMinMan} min (${toNetoMan}/${toBrutoMan} min)`);
     }
 
     const deltaDispEl = document.getElementById('delta-man-disp');
