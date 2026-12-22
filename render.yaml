@@ -12,3 +12,5 @@ services:
         value: "1"
       - key: WSGI_SKIP_BG_SERVICES
         value: "1"
+      - key: TZ
+        value: America/Caracas

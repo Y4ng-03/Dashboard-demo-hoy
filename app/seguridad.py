@@ -788,10 +788,11 @@ def init_seguridad(app) -> None:
             if not ok_f:
                 return jsonify({"success": False, "error": msg_f}), 400
 
-        # 5b) Aislamiento estricto para usuarios de Envolvedora (solo módulo /envolvedora y subida de cortes)
+        # 5b) Aislamiento estricto para usuarios de Envolvedora (solo módulo /envolvedora y subida/edición de cortes)
         if rol in ROLES_SOLO_ENVOLVEDORA:
             if p.startswith("/api/"):
-                if (metodo, p) not in _ENVOLVEDORA_API_PERMITIDAS:
+                es_edicion_corte = metodo in ("GET", "PUT") and bool(re.match(r"^/api/manual/corte/\d+$", p))
+                if (metodo, p) not in _ENVOLVEDORA_API_PERMITIDAS and not es_edicion_corte:
                     registrar_auditoria("ACCESO_DENEGADO_403", usuario=uname, rol=rol, ip=ip, ruta=p, metodo=metodo, detalle="Usuario restringido solo a Envolvedora")
                     return jsonify({"success": False, "error": "Su usuario solo tiene permiso para registrar cortes en el módulo de Envolvedora."}), 403
             elif p not in _ENVOLVEDORA_PAGINAS_PERMITIDAS and not p.startswith("/static/"):
