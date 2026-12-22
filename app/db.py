@@ -1956,7 +1956,11 @@ def _calcular_productividad_operativa_turno(
     to_min, det_t = _resolver_minutos_operativos_turno(
         lin, fecha_str, t_eff, cortes=cortes, arr_info=arr_info, cajas_val=cajas_val
     )
-    horas_op = to_min / 60.0
+    # Productividad se calcula sobre el Tiempo Disponible Bruto (TO_bruto) para que
+    # reportar paradas NO reduzca el denominador ni infle artificialmente la Productividad.
+    # Solo se usa manual_to cuando el supervisor ingresa un TO manual explícito.
+    to_prod_min = float(det_t["manual_to_min"]) if det_t.get("manual_to_min") is not None else float(det_t.get("to_bruto_min") or to_min)
+    horas_op = max(1.0, to_prod_min) / 60.0
 
     # Calcular Cajas Teóricas Nominales = SUM(TO_k * Vel_Nominal_k)
     vel_default_h = float(get_velocidad_nominal_oficial(lin, str(producto_activo or "")) or 0.0)
@@ -9070,6 +9074,11 @@ def get_kpis_linea_manual(linea="L1", turno_filtro=None, fecha_str=None):
         arr_info=arr_info,
         retornar_detalle=True,
     )
+
+    to_bruto_disp = float(det_man.get("to_bruto_min") or 0.0)
+    to_neto_disp = float(det_man.get("to_neto_min") or 0.0)
+    if to_bruto_disp > 0 and cajas_totales > 0:
+        disponibilidad_pct = min(100.0, max(0.0, round((to_neto_disp / to_bruto_disp) * 100.0, 1)))
 
     return {
         "productividad_pct": prod_linea_pct,
