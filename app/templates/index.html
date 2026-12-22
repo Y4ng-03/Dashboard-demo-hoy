@@ -7121,7 +7121,7 @@
 
         </div>
 
-        <!-- 4. DEMORA ACUMULADA (DISPONIBILIDAD & PARADAS) -->
+        <!-- 4. TIEMPO OPERATIVO Y DEMORAS (DISPONIBILIDAD & PARADAS) -->
 
         <div class="metric-card" id="card-man-demora">
 
@@ -7129,7 +7129,7 @@
 
             <div style="display:flex;align-items:center;gap:6px;">
 
-              <span class="metric-title">Demora Acumulada</span>
+              <span class="metric-title">Tiempo Operativo y Demoras</span>
 
               <button class="btn-expand" onclick="ampliarElemento('card-man-demora', 'gauge')" title="Ampliar Velocímetro">
 
@@ -11588,8 +11588,17 @@ function renderGraficosAdicionalesManual(data) {
   // 3. Gráfico Demora / Paradas: Minutos de parada por corte (chart-man-demora)
 
   if (document.getElementById('chart-man-demora')) {
+    const paradasDet = Array.isArray(data.paradas_detalle) ? data.paradas_detalle : [];
+    const paradasFromCortes = cortes
+      .filter(c => Number(c.minutos_parada || 0) > 0)
+      .map(c => ({
+        hora: (c.timestamp && c.timestamp.length >= 16) ? c.timestamp.substring(11, 16) : `Corte #${c.id}`,
+        minutos: Number(c.minutos_parada || 0),
+        causa: c.causa_parada || 'Parada en corte'
+      }));
+    const serieParadas = paradasDet.length > 0 ? paradasDet : paradasFromCortes;
 
-    if (cortes.length === 0) {
+    if (serieParadas.length === 0) {
 
       Plotly.react('chart-man-demora', [], {
 
@@ -11605,7 +11614,7 @@ function renderGraficosAdicionalesManual(data) {
 
         annotations: [{
 
-          text: 'Sin cortes registrados aún',
+          text: 'Sin paradas registradas en este turno (0 min)',
 
           showarrow: false,
 
@@ -11617,21 +11626,25 @@ function renderGraficosAdicionalesManual(data) {
 
     } else {
 
-      const xs = cortes.map(c => (c.timestamp && c.timestamp.length >= 16) ? c.timestamp.substring(11, 16) : `Corte #${c.id}`);
-
-      const ysParadas = cortes.map(c => Number(c.minutos_parada || 0));
-
-      const colors = ysParadas.map(m => m > 15 ? COLOR_RED : (m > 0 ? COLOR_AMBER : COLOR_GREEN));
+      const xs = serieParadas.map((p, idx) => p.hora || `P${idx + 1}`);
+      const ysParadas = serieParadas.map(p => Number(p.minutos || 0));
+      const causas = serieParadas.map(p => p.causa || 'Parada');
+      const colors = ysParadas.map(m => m >= 15 ? COLOR_RED : (m >= 5 ? COLOR_AMBER : COLOR_GREEN));
+      const maxMin = Math.max(10, ...ysParadas);
 
       Plotly.react('chart-man-demora', [
 
         {
 
-          x: xs, y: ysParadas, type: 'bar',
+          x: xs, y: ysParadas, customdata: causas, type: 'bar',
 
-          marker: { color: colors },
+          marker: { color: colors, line: { width: 0 } },
 
-          hovertemplate: '%{x}<br><b>Parada:</b> %{y} min<extra></extra>'
+          text: ysParadas.map(m => `${m}m`),
+          textposition: 'outside',
+          textfont: { size: 10, color: '#334155' },
+
+          hovertemplate: '%{x}<br><b>Demora:</b> %{y} min<br><b>Causa:</b> %{customdata}<extra></extra>'
 
         }
 
@@ -11643,11 +11656,13 @@ function renderGraficosAdicionalesManual(data) {
 
         height: isExpDemora ? 400 : 155,
 
-        margin: { l: 36, r: 10, t: 8, b: 24 },
+        margin: { l: 36, r: 10, t: 18, b: 24 },
 
         showlegend: false,
 
-        yaxis: { ...PLOT_LAYOUT_BASE.yaxis, title: 'Min' }
+        xaxis: { ...PLOT_LAYOUT_BASE.xaxis, type: 'category' },
+
+        yaxis: { ...PLOT_LAYOUT_BASE.yaxis, title: 'Min', rangemode: 'tozero', range: [0, Math.ceil(maxMin * 1.28)] }
 
       }, PLOT_CFG);
 
@@ -14554,13 +14569,19 @@ async function refreshManualLine(linea) {
       }
     }
 
-    // (D) Velocímetro Disponibilidad vs 90%
-    renderVelocimetroManual('velocimetro-disp', dispPct, 60, 100, '%', 90.0, 'Meta 90%', true, sinCortes || estaParadaMan);
+    // (D) Velocímetro Tiempo Operativo Neto (min) vs Tiempo Bruto del Turno (cada parada resta directo al TO)
+    const toBrutoMan = Math.max(60, Math.round(Number(data.to_bruto_min || ((data.minutos_operativos_total || 0) + (data.minutos_parada_total || 0)) || 510)));
+    const paradasMinMan = Math.max(0, Math.round(Number(data.minutos_parada_total || 0)));
+    const toNetoMan = Math.max(0, Math.round(Number(data.to_neto_min != null ? data.to_neto_min : (toBrutoMan - paradasMinMan))));
+    const metaTo90 = Math.round(toBrutoMan * 0.90);
+    renderVelocimetroManual('velocimetro-disp', toNetoMan, 0, toBrutoMan, ' min', metaTo90, '90% TO', true, sinCortes || estaParadaMan);
     const elSubDisp = document.getElementById('sub-man-disp');
     if (elSubDisp) {
       elSubDisp.textContent = estaParadaMan
         ? 'Línea Detenida'
-        : (sinCortes ? 'Paradas: 0 min · Sin tiempo operativo registrado' : `Paradas: ${data.minutos_parada_total} min en turno`);
+        : (sinCortes
+            ? `TO: 0 min · Paradas: ${paradasMinMan} min`
+            : `TO: ${toNetoMan}/${toBrutoMan} min · Paradas: -${paradasMinMan} min (${dispPct.toFixed(1)}%)`);
     }
 
     const deltaDispEl = document.getElementById('delta-man-disp');

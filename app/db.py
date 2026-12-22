@@ -1626,6 +1626,81 @@ def _obtener_paradas_reportadas_turno_min(lin, fecha_str, turno_code, cortes=Non
     return round(min_cortes + min_bitacora, 1)
 
 
+def _obtener_paradas_detalle_turno(lin, fecha_str, turno_code, cortes=None):
+    """Retorna lista cronológica de paradas reportadas ({hora, minutos, causa, tipo_parada}) para graficar."""
+    fecha_eff = str(fecha_str or datetime.now().strftime("%Y-%m-%d")).strip()[:10]
+    es_dia_p = str(turno_code).upper() in ("DIA", "TODOS")
+    es_t2 = (str(turno_code).upper() == "T2")
+    t_eff = "T2" if es_t2 else "T1"
+    turno_like = "%T2%" if es_t2 else "%T1%"
+
+    items = []
+    min_cortes = 0.0
+    for c in (cortes or []):
+        mp = max(0.0, float(c.get("minutos_parada") or 0.0))
+        if mp > 0:
+            min_cortes += mp
+            ts = str(c.get("timestamp") or "")
+            items.append({
+                "hora": ts[11:16] if len(ts) >= 16 else "--:--",
+                "minutos": round(mp, 1),
+                "causa": str(c.get("causa_parada") or "Parada en corte").strip(),
+                "tipo_parada": "Corte",
+            })
+
+    conn = get_connection()
+    try:
+        if es_dia_p:
+            rows_p = conn.execute(
+                """
+                SELECT inicio, duracion_s, justificada, tipo_parada, causa, comentarios
+                FROM paradas
+                WHERE linea=? AND DATE(inicio)=?
+                ORDER BY inicio ASC, id ASC
+                """,
+                (normalizar_linea(lin), fecha_eff),
+            ).fetchall()
+        else:
+            rows_p = conn.execute(
+                """
+                SELECT inicio, duracion_s, justificada, tipo_parada, causa, comentarios
+                FROM paradas
+                WHERE linea=? AND DATE(inicio)=?
+                  AND (turno LIKE ? OR ((turno IS NULL OR turno='') AND (
+                      CASE WHEN ?='T2' THEN strftime('%H:%M', inicio) >= '14:30'
+                           ELSE strftime('%H:%M', inicio) < '14:30' END
+                  )))
+                ORDER BY inicio ASC, id ASC
+                """,
+                (normalizar_linea(lin), fecha_eff, turno_like, t_eff),
+            ).fetchall()
+        for p in rows_p:
+            dur_s = float(p["duracion_s"] or 0.0)
+            if dur_s <= 0 or dur_s > 30600:
+                continue
+            causa_l = str(p["causa"] or "").strip().lower()
+            just = int(p["justificada"] or 0)
+            if not just and ("sin registrar" in causa_l or "timeout de l" in causa_l):
+                continue
+            com = str(p["comentarios"] or "")
+            if min_cortes > 0 and com.startswith("Registrado desde Conciliación de Corte"):
+                continue
+            ini_s = str(p["inicio"] or "")
+            items.append({
+                "hora": ini_s[11:16] if len(ini_s) >= 16 else "--:--",
+                "minutos": round(dur_s / 60.0, 1),
+                "causa": str(p["causa"] or "Parada manual").strip(),
+                "tipo_parada": str(p["tipo_parada"] or "Operativa").strip(),
+            })
+    except Exception:
+        pass
+    finally:
+        conn.close()
+
+    items.sort(key=lambda x: x["hora"])
+    return items
+
+
 def _resolver_minutos_operativos_turno(lin, fecha_str, turno_code, cortes=None, arr_info=None, cajas_val=0.0):
     """
     Calcula el Tiempo Operativo (TO) bruto y neto descontando TODAS las paradas reportadas
@@ -8791,8 +8866,11 @@ def get_kpis_linea_manual(linea="L1", turno_filtro=None, fecha_str=None):
             "cajas_mermas": 0,
             "calidad_pct": 0.0,
             "merma_pct": 0.0,
-            "minutos_parada_total": 0.0,
+            "minutos_parada_total": round(_obtener_paradas_reportadas_turno_min(linea, fecha_str, "T2" if es_t2 else "T1", cortes=[]), 1),
             "minutos_operativos_total": 0.0,
+            "to_bruto_min": float(duracion_turno_min),
+            "to_neto_min": 0.0,
+            "paradas_detalle": _obtener_paradas_detalle_turno(linea, fecha_str, "DIA" if es_dia else ("T2" if es_t2 else "T1"), cortes=[]),
             "disponibilidad_pct": 0.0,
             "ultimo_corte": None,
             "plan_turno": plan_t,
@@ -9047,6 +9125,9 @@ def get_kpis_linea_manual(linea="L1", turno_filtro=None, fecha_str=None):
         "merma_pct": merma_pct,
         "minutos_parada_total": round(minutos_parada, 1),
         "minutos_operativos_total": round(minutos_operativos, 1),
+        "to_bruto_min": round(float(det_man.get("to_bruto_min") or (minutos_operativos + minutos_parada) or duracion_turno_min), 1),
+        "to_neto_min": round(float(det_man.get("to_neto_min") or minutos_operativos or 0.0), 1),
+        "paradas_detalle": _obtener_paradas_detalle_turno(linea, fecha_str, "DIA" if es_dia else ("T2" if es_t2 else "T1"), cortes=cortes),
         "disponibilidad_pct": disponibilidad_pct,
         "meta_productividad_pct": meta_prod_lin,
         "ultimo_corte": ultimo,
