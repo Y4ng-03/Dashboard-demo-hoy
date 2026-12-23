@@ -4892,6 +4892,7 @@
             <li><a class="Drawer-link" href="/envolvedora">📦 Envolvedora</a></li>
             <li><a class="Drawer-link" href="/camara">📷 Cámara Baumer L4</a></li>
             <li><button type="button" class="Drawer-link" onclick="window.closeMobileDrawer && window.closeMobileDrawer(); abrirModalPlanSemanal();">📅 Programa Semanal</button></li>
+            <li><button type="button" class="Drawer-link" onclick="window.closeMobileDrawer && window.closeMobileDrawer(); abrirModalReporteTiempos();">⚙️ Tiempos y Velocidades</button></li>
           </ul>
         </div>
         <div>
@@ -5050,6 +5051,11 @@
 
           <span class="btn-extra-tag" style="font-size:10px;opacity:0.7;margin-left:2px;">(125.7k)</span>
 
+        </button>
+
+        <button class="btn-action" onclick="abrirModalReporteTiempos()" title="Configurar Tiempos Operativos (TO), Paradas, Limpieza y Velocidades de Línea" style="display:inline-flex;align-items:center;gap:5px;">
+          <span aria-hidden="true">⚙️</span>
+          <span>Tiempos y Vel.</span>
         </button>
 
       </div>
@@ -9103,57 +9109,57 @@
 
 </div>
 
-<!-- ════════════ MODAL: HOJA REPORTE (TIEMPOS OPERATIVOS, PARADAS Y ZP) ════════════ -->
-<div id="modal-reporte-tiempos" class="modal-backdrop">
-  <div class="modal-card" style="width:min(980px, 96vw);max-height:92vh;display:flex;flex-direction:column;">
+<!-- ════════════ MODAL: HOJA REPORTE (TIEMPOS OPERATIVOS, PARADAS Y VELOCIDADES) ════════════ -->
+<div id="modal-reporte-tiempos" class="modal-backdrop" style="background:rgba(15,23,42,0.58);backdrop-filter:blur(3px);">
+  <div class="modal-card" style="width:min(1060px, 96vw);max-height:92vh;display:flex;flex-direction:column;background:#FFFFFF;border-radius:14px;overflow:hidden;border:1px solid #CBD5E1;box-shadow:0 24px 60px rgba(15,23,42,0.32);">
     <div class="modal-header" style="background:linear-gradient(135deg,#002B49,#0F172A);color:#FFFFFF;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;">
       <div>
-        <h3 style="margin:0;font-size:15px;font-weight:800;letter-spacing:-0.01em;">⏱ Hoja REPORTE · Tiempo Operativo (TO), Paradas y ZP</h3>
-        <div style="font-size:11px;color:#94A3B8;margin-top:2px;">Fórmula Polar: Productividad = Cajas / (TO Neto × Velocidad Nominal) · TO Neto = Tiempo Turno − Paradas Reportadas (o TO manual)</div>
+        <h3 style="margin:0;font-size:15px;font-weight:800;letter-spacing:-0.01em;color:#FFFFFF;">⚙️ Configuración de Tiempos Operativos (TO), Paradas y Velocidades</h3>
+        <div style="font-size:11px;color:#CBD5E1;margin-top:2px;">Productividad = Cajas Reportadas / (TO × Velocidad) · Puede ajustar el TO manual y la Velocidad actual (cj/min) por línea</div>
       </div>
-      <button type="button" onclick="cerrarModalReporteTiempos()" style="background:rgba(255,255,255,0.12);border:none;color:#FFFFFF;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:16px;font-weight:800;">✕</button>
+      <button type="button" onclick="cerrarModalReporteTiempos()" style="background:rgba(255,255,255,0.14);border:none;color:#FFFFFF;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:16px;font-weight:800;">✕</button>
     </div>
 
     <div style="padding:12px 20px;background:#F8FAFC;border-bottom:1px solid #E2E8F0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <label style="font-size:12px;font-weight:700;color:#334155;">Fecha:
-          <input type="date" id="rt-fecha" class="form-input" min="2024-01-01" max="2030-12-31" style="height:30px;font-size:12px;width:140px;margin-left:4px;" onchange="cargarReporteTiemposModal()" aria-label="Rt fecha"/>
+          <input type="date" id="rt-fecha" class="form-input" min="2024-01-01" max="2030-12-31" style="height:30px;font-size:12px;width:140px;margin-left:4px;background:#FFFFFF;" onchange="cargarReporteTiemposModal()" aria-label="Fecha reporte tiempos"/>
         </label>
         <label style="font-size:12px;font-weight:700;color:#334155;">Turno:
-          <select id="rt-turno" class="form-select" style="height:30px;font-size:12px;width:145px;margin-left:4px;" onchange="cargarReporteTiemposModal()" aria-label="Rt turno">
+          <select id="rt-turno" class="form-select" style="height:30px;font-size:12px;width:145px;margin-left:4px;background:#FFFFFF;" onchange="cargarReporteTiemposModal()" aria-label="Turno reporte tiempos">
             <option value="T1">T1 (06:00 - 14:30)</option>
             <option value="T2">T2 (14:30 - 22:30)</option>
           </select>
         </label>
       </div>
       <div style="display:flex;align-items:center;gap:14px;font-size:12px;font-weight:700;">
-        <span style="color:#475569;">Global Turno: <strong id="rt-global-prod" style="font-size:15px;font-family:var(--font-mono);color:#0284C7;">0.0%</strong> <small style="color:#64748B;">(Obj: 64.0%)</small></span>
+        <span style="color:#475569;">Productividad Global: <strong id="rt-global-prod" style="font-size:15px;font-family:var(--font-mono);color:#0284C7;">0.0%</strong> <small style="color:#64748B;">(Obj: 64.0%)</small></span>
         <span id="rt-global-cajas" style="font-size:11px;color:#64748B;font-family:var(--font-mono);">0 / 0 cj</span>
       </div>
     </div>
 
-    <div class="modal-body" style="padding:16px 20px;overflow:auto;">
-      <div style="font-size:11px;color:#475569;margin-bottom:10px;background:#EFF6FF;border:1px solid #BFDBFE;padding:8px 12px;border-radius:8px;">
-        <strong>Uso:</strong> Deje <em>Paradas</em> o <em>TO Manual</em> en blanco para cálculo 100% automático desde Arranque + Cortes + Bitácora. Si ingresa <strong>Paradas (min)</strong> se descuentan del tiempo del turno; si ingresa <strong>TO Manual (min)</strong> se usa exactamente ese valor como columna <code>P/Q</code> de Excel.
+    <div class="modal-body" style="padding:16px 20px;overflow:auto;background:#FFFFFF;">
+      <div style="font-size:11px;color:#1E3A8A;margin-bottom:12px;background:#EFF6FF;border:1px solid #BFDBFE;padding:9px 12px;border-radius:8px;line-height:1.45;">
+        <strong>Uso:</strong> Deje <em>Vel (cj/m)</em>, <em>Paradas</em> o <em>TO Manual</em> en blanco para usar el valor automático (velocidad nominal oficial del sinóptico + tiempo real del turno). Edite <strong>Vel (cj/m)</strong> si la línea corre a otra velocidad hoy, o <strong>TO Manual</strong> para fijar los minutos operativos exactos.
       </div>
-      <div style="overflow-x:auto;">
-        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+      <div style="overflow-x:auto;border:1px solid #E2E8F0;border-radius:10px;background:#FFFFFF;">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;background:#FFFFFF;">
           <thead>
-            <tr style="background:#F1F5F9;color:#334155;text-align:left;border-bottom:2px solid #CBD5E1;">
-              <th style="padding:8px 6px;">Línea</th>
-              <th style="padding:8px 6px;text-align:right;">Cajas</th>
-              <th style="padding:8px 6px;text-align:right;">Vel (cj/m)</th>
-              <th style="padding:8px 6px;text-align:center;">Paradas (min)</th>
-              <th style="padding:8px 6px;text-align:center;">TO Neto / Manual (min)</th>
-              <th style="padding:8px 6px;text-align:center;">Limpieza (min)</th>
-              <th style="padding:8px 6px;text-align:center;">ZP Carg. (min)</th>
-              <th style="padding:8px 6px;text-align:right;">Cjs Teór.</th>
-              <th style="padding:8px 6px;text-align:right;">Prod. %</th>
-              <th style="padding:8px 6px;text-align:right;">T. a Rep. ZP</th>
-              <th style="padding:8px 6px;text-align:center;">Auto</th>
+            <tr style="background:#F1F5F9;color:#1E293B;text-align:left;border-bottom:2px solid #CBD5E1;">
+              <th style="padding:9px 8px;">Línea</th>
+              <th style="padding:9px 8px;text-align:right;">Cajas</th>
+              <th style="padding:9px 8px;text-align:center;">Vel (cj/m)</th>
+              <th style="padding:9px 8px;text-align:center;">Paradas (min)</th>
+              <th style="padding:9px 8px;text-align:center;">TO Manual (min)</th>
+              <th style="padding:9px 8px;text-align:center;">Limpieza (min)</th>
+              <th style="padding:9px 8px;text-align:center;">ZP Carg. (min)</th>
+              <th style="padding:9px 8px;text-align:right;">Cjs Teór.</th>
+              <th style="padding:9px 8px;text-align:right;">Prod. %</th>
+              <th style="padding:9px 8px;text-align:right;">T. a Rep. ZP</th>
+              <th style="padding:9px 8px;text-align:center;">Auto</th>
             </tr>
           </thead>
-          <tbody id="rt-tbody"></tbody>
+          <tbody id="rt-tbody" style="background:#FFFFFF;"></tbody>
         </table>
       </div>
       <div id="rt-status-msg" style="display:none;margin-top:10px;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:700;"></div>
@@ -13515,7 +13521,7 @@ function renderLinea4DesdeDatos(kpis, dataCortesL4, serieData, paradas, forceRen
 
     // ── Cockpit de 4 Métricas de Línea 4 (Idéntico a Vista General) ──
 
-    const catL4 = Math.min(100.0, Math.max(0.0, Number(meta > 0 ? Math.round((conformesActivo / meta) * 1000) / 10 : (l4Fmt ? l4Fmt.cat_pct : (kpis.cat_pct != null ? kpis.cat_pct : (kpis.cumplimiento || 0.0))))));
+    const catL4 = Math.max(0.0, Number(meta > 0 ? Math.round((conformesActivo / meta) * 1000) / 10 : (l4Fmt ? l4Fmt.cat_pct : (kpis.cat_pct != null ? kpis.cat_pct : (kpis.cumplimiento || 0.0)))));
     const cppL4 = Math.min(100.0, Math.max(0.0, Number(kpis.cpp_pct != null ? kpis.cpp_pct : 0.0)));
     const prodL4 = Math.min(100.0, Math.max(0.0, Number(l4Fmt ? l4Fmt.productividad_pct : (kpis.productividad != null ? kpis.productividad : (kpis.productividad_pct || 0.0)))));
     const fillL4 = Math.min(100.0, Math.max(0.0, Number(conformesActivo === 0 ? 0.0 : catL4)));
@@ -14049,7 +14055,7 @@ function renderLinea4DesdeDatos(kpis, dataCortesL4, serieData, paradas, forceRen
                 <td class="cell-bold" style="color:var(--cyan-polar);font-size:13px;">${palCorteInt} p</td>
                 <td class="cell-bold">${palAcumInt} p</td>
                 <td>${ticketsStr}</td>
-                <td>${(c.cajas_conformes || 0).toLocaleString('es-VE')}</td>
+                <td>${(c.cajas_conformes || 0).toLocaleString('es-VE')}${metaCajas > 0 ? ` <small style="color:var(--text-muted);font-weight:700;">(${(c.cumplimiento_corte_pct != null ? Number(c.cumplimiento_corte_pct) : ((Number(c.cajas_conformes || 0) / metaCajas) * 100)).toFixed(1)}%)</small>` : ''}</td>
                 <td class="cell-bold" style="color:#0284C7;">${cAcumInt.toLocaleString('es-VE')}</td>
                 <td style="${c.cajas_mermas > 0 ? 'color:var(--red-nok);font-weight:700;' : ''}">${c.cajas_mermas || 0}</td>
                 <td>${c.operador || '--'}</td>
@@ -14320,7 +14326,7 @@ async function refreshManualLine(linea) {
     const elManCatLbl = document.getElementById('man-cat-label');
     if (elManCatLbl) elManCatLbl.textContent = esDiaManKpi ? 'CAT (Día Completo)' : 'CAT (Turno)';
 
-    const catLinea = estaParadaMan ? 0.0 : Math.min(100.0, Math.max(0.0, Number(data.cat_pct != null ? data.cat_pct : cumplPct)));
+    const catLinea = estaParadaMan ? 0.0 : Math.max(0.0, Number(data.cat_pct != null ? data.cat_pct : cumplPct));
     const cppLinea = estaParadaMan ? 0.0 : Math.min(100.0, Math.max(0.0, Number(data.cpp_pct != null ? data.cpp_pct : 0.0)));
     const prodLinea = estaParadaMan ? 0.0 : Math.min(100.0, Math.max(0.0, Number(data.productividad_pct != null ? data.productividad_pct : 0.0)));
     const fillLinea = estaParadaMan ? 0.0 : Math.min(100.0, Math.max(0.0, Number(cajasTot === 0 ? 0.0 : (data.fill_rate_pct != null ? data.fill_rate_pct : catLinea))));
@@ -14730,7 +14736,7 @@ async function refreshManualLine(linea) {
 
           <td>${ticketsStr}</td>
 
-          <td>${(c.cajas_conformes || 0).toLocaleString('es-VE')}</td>
+          <td>${(c.cajas_conformes || 0).toLocaleString('es-VE')}${metaCajas > 0 ? ` <small style="color:var(--text-muted);font-weight:700;">(${(c.cumplimiento_corte_pct != null ? Number(c.cumplimiento_corte_pct) : ((Number(c.cajas_conformes || 0) / metaCajas) * 100)).toFixed(1)}%)</small>` : ''}</td>
 
           <td style="${c.cajas_mermas > 0 ? 'color:var(--red-nok);font-weight:700;' : ''}">${c.cajas_mermas || 0}</td>
 
@@ -18447,45 +18453,53 @@ function renderTablaReporteTiempos() {
   tbody.innerHTML = _rtDatosActuales.map((row, idx) => {
     const valPar = (row.manual_paradas_min != null) ? row.manual_paradas_min : '';
     const valTo = (row.manual_to_min != null) ? row.manual_to_min : '';
+    const valVel = (row.manual_vel_cj_min != null) ? row.manual_vel_cj_min : '';
+    const velOf = Number(row.vel_oficial_cj_min || row.vel_cj_min || 0);
     const valLimp = Number(row.limpieza_min || 0);
     const valZp = Number(row.zp_cargado_min || 0);
     return `
-      <tr style="border-bottom:1px solid #E2E8F0;" data-idx="${idx}">
-        <td style="padding:8px 6px;font-weight:800;color:#0F172A;">
+      <tr style="border-bottom:1px solid #E2E8F0;background:#FFFFFF;" data-idx="${idx}">
+        <td style="padding:8px 8px;font-weight:800;color:#0F172A;">
           ${row.linea}
           <div style="font-size:10px;font-weight:600;color:#64748B;">${row.origen_tiempos || 'AUTOMÁTICO'}</div>
         </td>
-        <td style="padding:8px 6px;text-align:right;font-family:var(--font-mono);font-weight:700;">${Number(row.cajas_turno || 0).toLocaleString('es-VE')}</td>
-        <td style="padding:8px 6px;text-align:right;font-family:var(--font-mono);color:#475569;">${Number(row.vel_cj_min || 0).toFixed(2)}</td>
+        <td style="padding:8px 8px;text-align:right;font-family:var(--font-mono);font-weight:700;color:#0F172A;">${Number(row.cajas_turno || 0).toLocaleString('es-VE')}</td>
+        <td style="padding:6px;text-align:center;">
+          <input type="number" min="1" max="120" step="0.05" class="form-input rt-in-vel" data-idx="${idx}"
+                 value="${valVel}" placeholder="${velOf.toFixed(2)}"
+                 oninput="recalcularFilaReporteTiempos(${idx})"
+                 title="Velocidad oficial del sinóptico: ${velOf.toFixed(2)} cj/min (${Math.round(velOf * 60)} cj/h). Deje vacío para usar la oficial."
+                 style="width:82px;height:28px;font-size:12px;text-align:right;font-family:var(--font-mono);font-weight:700;color:#0F172A;background:#FFFFFF;" aria-label="Velocidad cajas por minuto ${row.linea}"/>
+        </td>
         <td style="padding:6px;text-align:center;">
           <input type="number" min="0" max="510" step="1" class="form-input rt-in-par" data-idx="${idx}"
                  value="${valPar}" placeholder="Auto (${Math.round(row.paradas_auto_min || 0)})"
                  oninput="recalcularFilaReporteTiempos(${idx})"
-                 style="width:92px;height:28px;font-size:12px;text-align:right;font-family:var(--font-mono);" aria-label="Auto (${Math.round(row.paradas_auto_min || 0)})"/>
+                 style="width:92px;height:28px;font-size:12px;text-align:right;font-family:var(--font-mono);background:#FFFFFF;" aria-label="Paradas ${row.linea}"/>
         </td>
         <td style="padding:6px;text-align:center;">
           <input type="number" min="0" max="600" step="1" class="form-input rt-in-to" data-idx="${idx}"
-                 value="${valTo}" placeholder="Auto (${Math.round(row.tiempo_operativo_min || 0)})"
+                 value="${valTo}" placeholder="Auto (${Math.round(row.to_bruto_min || row.tiempo_operativo_min || 0)})"
                  oninput="recalcularFilaReporteTiempos(${idx})"
-                 style="width:102px;height:28px;font-size:12px;text-align:right;font-family:var(--font-mono);font-weight:700;color:#0284C7;" aria-label="Auto (${Math.round(row.tiempo_operativo_min || 0)})"/>
+                 style="width:102px;height:28px;font-size:12px;text-align:right;font-family:var(--font-mono);font-weight:700;color:#0284C7;background:#FFFFFF;" aria-label="Tiempo operativo manual ${row.linea}"/>
         </td>
         <td style="padding:6px;text-align:center;">
           <input type="number" min="0" max="300" step="1" class="form-input rt-in-limp" data-idx="${idx}"
-                 value="${valLimp > 0 ? valLimp : ''}" placeholder="0" aria-label="Minutos de limpieza"
+                 value="${valLimp > 0 ? valLimp : ''}" placeholder="0" aria-label="Minutos de limpieza ${row.linea}"
                  oninput="recalcularFilaReporteTiempos(${idx})"
-                 style="width:76px;height:28px;font-size:12px;text-align:right;font-family:var(--font-mono);"/>
+                 style="width:76px;height:28px;font-size:12px;text-align:right;font-family:var(--font-mono);background:#FFFFFF;"/>
         </td>
         <td style="padding:6px;text-align:center;">
           <input type="number" min="0" max="510" step="1" class="form-input rt-in-zp" data-idx="${idx}"
-                 value="${valZp > 0 ? valZp : ''}" placeholder="0" aria-label="Minutos ZP"
+                 value="${valZp > 0 ? valZp : ''}" placeholder="0" aria-label="Minutos ZP ${row.linea}"
                  oninput="recalcularFilaReporteTiempos(${idx})"
-                 style="width:76px;height:28px;font-size:12px;text-align:right;font-family:var(--font-mono);"/>
+                 style="width:76px;height:28px;font-size:12px;text-align:right;font-family:var(--font-mono);background:#FFFFFF;"/>
         </td>
-        <td id="rt-cap-${idx}" style="padding:8px 6px;text-align:right;font-family:var(--font-mono);color:#475569;">${Math.round(row.cap_teorica_cajas || 0).toLocaleString('es-VE')}</td>
-        <td id="rt-prod-${idx}" style="padding:8px 6px;text-align:right;font-family:var(--font-mono);font-weight:800;">${Number(row.productividad_pct || 0).toFixed(1)}%</td>
-        <td id="rt-zprep-${idx}" style="padding:8px 6px;text-align:right;font-family:var(--font-mono);color:#B45309;font-weight:700;">${Number(row.tiempo_a_reportar_zp_min || 0).toFixed(1)}m</td>
+        <td id="rt-cap-${idx}" style="padding:8px 8px;text-align:right;font-family:var(--font-mono);color:#475569;">${Math.round(row.cap_teorica_cajas || 0).toLocaleString('es-VE')}</td>
+        <td id="rt-prod-${idx}" style="padding:8px 8px;text-align:right;font-family:var(--font-mono);font-weight:800;">${Number(row.productividad_pct || 0).toFixed(1)}%</td>
+        <td id="rt-zprep-${idx}" style="padding:8px 8px;text-align:right;font-family:var(--font-mono);color:#B45309;font-weight:700;">${Number(row.tiempo_a_reportar_zp_min || 0).toFixed(1)}m</td>
         <td style="padding:6px;text-align:center;">
-          <button type="button" class="window-btn" style="padding:2px 7px;font-size:11px;" title="Volver a cálculo automático" onclick="limpiarLineaReporteTiempos(${idx})">↺</button>
+          <button type="button" class="window-btn" style="padding:3px 8px;font-size:12px;background:#F1F5F9;border:1px solid #CBD5E1;border-radius:6px;cursor:pointer;" title="Volver a cálculo automático" onclick="limpiarLineaReporteTiempos(${idx})">↺</button>
         </td>
       </tr>
     `;
@@ -18496,21 +18510,24 @@ function renderTablaReporteTiempos() {
 function recalcularFilaReporteTiempos(idx) {
   const row = _rtDatosActuales[idx];
   if (!row) return;
+  const velStr = (document.querySelector(`.rt-in-vel[data-idx="${idx}"]`) || {}).value;
   const parStr = (document.querySelector(`.rt-in-par[data-idx="${idx}"]`) || {}).value;
   const toStr = (document.querySelector(`.rt-in-to[data-idx="${idx}"]`) || {}).value;
   const limpStr = (document.querySelector(`.rt-in-limp[data-idx="${idx}"]`) || {}).value;
 
   const parEff = (parStr !== '' && parStr != null) ? Math.max(0, parseFloat(parStr) || 0) : Number(row.paradas_auto_min || 0);
   const toBruto = Number(row.to_bruto_min || 450);
-  const toEff = (toStr !== '' && toStr != null && parseFloat(toStr) > 0) ? parseFloat(toStr) : Math.max(15, toBruto - parEff);
+  const toProdEff = (toStr !== '' && toStr != null && parseFloat(toStr) > 0) ? parseFloat(toStr) : Math.max(15, toBruto);
+  const toNetoEff = (toStr !== '' && toStr != null && parseFloat(toStr) > 0) ? parseFloat(toStr) : Math.max(15, toBruto - parEff);
   const limpEff = (limpStr !== '' && limpStr != null) ? Math.max(0, parseFloat(limpStr) || 0) : 0;
 
-  const velMin = Number(row.vel_cj_min || 0);
+  const velOf = Number(row.vel_oficial_cj_min || row.vel_cj_min || 0);
+  const velMin = (velStr !== '' && velStr != null && parseFloat(velStr) > 0) ? parseFloat(velStr) : velOf;
   const cajas = Number(row.cajas_turno || 0);
-  const capTeo = toEff * velMin;
+  const capTeo = toProdEff * velMin;
   const prodPct = (cajas > 0 && capTeo > 0) ? Math.min(100, Math.max(0, (cajas / capTeo) * 100)) : 0;
   const tEquiv = (cajas > 0 && velMin > 0) ? (cajas / velMin) : 0;
-  const tZpRep = Math.max(0, toEff - tEquiv - limpEff);
+  const tZpRep = Math.max(0, toNetoEff - tEquiv - limpEff);
 
   row._calc_cajas = cajas;
   row._calc_cap = capTeo;
@@ -18526,7 +18543,7 @@ function recalcularFilaReporteTiempos(idx) {
   }
   if (elZp) elZp.textContent = `${tZpRep.toFixed(1)}m`;
 
-  // Recalcular Global Global en vivo
+  // Recalcular Global en vivo
   let sumCaj = 0;
   let sumCap = 0;
   _rtDatosActuales.forEach(r => {
@@ -18546,7 +18563,7 @@ function recalcularFilaReporteTiempos(idx) {
 }
 
 function limpiarLineaReporteTiempos(idx) {
-  ['par', 'to', 'limp', 'zp'].forEach(k => {
+  ['vel', 'par', 'to', 'limp', 'zp'].forEach(k => {
     const el = document.querySelector(`.rt-in-${k}[data-idx="${idx}"]`);
     if (el) el.value = '';
   });
@@ -18560,12 +18577,14 @@ async function guardarReporteTiempos() {
   const msg = document.getElementById('rt-status-msg');
   if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
   const payloadLineas = _rtDatosActuales.map((row, idx) => {
+    const velStr = (document.querySelector(`.rt-in-vel[data-idx="${idx}"]`) || {}).value;
     const parStr = (document.querySelector(`.rt-in-par[data-idx="${idx}"]`) || {}).value;
     const toStr = (document.querySelector(`.rt-in-to[data-idx="${idx}"]`) || {}).value;
     const limpStr = (document.querySelector(`.rt-in-limp[data-idx="${idx}"]`) || {}).value;
     const zpStr = (document.querySelector(`.rt-in-zp[data-idx="${idx}"]`) || {}).value;
     return {
       linea: row.linea,
+      velocidad_nominal_cj_min: (velStr !== '' && velStr != null && parseFloat(velStr) > 0) ? parseFloat(velStr) : null,
       tiempo_paradas_min: (parStr !== '' && parStr != null) ? parseFloat(parStr) : null,
       tiempo_operativo_min: (toStr !== '' && toStr != null && parseFloat(toStr) > 0) ? parseFloat(toStr) : null,
       tiempo_limpieza_min: (limpStr !== '' && limpStr != null) ? parseFloat(limpStr) : 0.0,
@@ -18573,7 +18592,7 @@ async function guardarReporteTiempos() {
     };
   });
   try {
-    const res = await fetch('/api/reporte/tiempos', {
+    const res = await safeFetch('/api/reporte/tiempos', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fecha, turno, lineas: payloadLineas })

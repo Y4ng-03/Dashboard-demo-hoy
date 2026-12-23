@@ -1556,15 +1556,26 @@ def calcular_productividad(cajas_producidas, tiempo_operativo_horas, vel_nominal
         return 0.0
 
 
+def _asegurar_col_vel_reporte_tiempos(conn):
+    try:
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(reporte_tiempos_turno)").fetchall()}
+        if cols and "velocidad_nominal_cj_min" not in cols:
+            conn.execute("ALTER TABLE reporte_tiempos_turno ADD COLUMN velocidad_nominal_cj_min REAL")
+            conn.commit()
+    except Exception:
+        pass
+
+
 def _obtener_override_tiempos_turno(lin, fecha_str, turno_code):
-    """Lee ajustes manuales tipo hoja REPORTE (TO, Paradas, Limpieza, ZP Cargado) si existen."""
+    """Lee ajustes manuales tipo hoja REPORTE (TO, Paradas, Limpieza, ZP Cargado, Velocidad) si existen."""
     fecha_eff = str(fecha_str or datetime.now().strftime("%Y-%m-%d")).strip()[:10]
     conn = get_connection()
     try:
+        _asegurar_col_vel_reporte_tiempos(conn)
         r = conn.execute(
             """
             SELECT tiempo_operativo_min, tiempo_paradas_min, tiempo_limpieza_min,
-                   zp_cargado_min, observaciones, actualizado_por, updated_at
+                   zp_cargado_min, velocidad_nominal_cj_min, observaciones, actualizado_por, updated_at
             FROM reporte_tiempos_turno
             WHERE linea=? AND fecha=? AND turno=?
             LIMIT 1
@@ -1762,6 +1773,7 @@ def _resolver_minutos_operativos_turno(lin, fecha_str, turno_code, cortes=None, 
 
     manual_to = float(ov["tiempo_operativo_min"]) if (ov and ov.get("tiempo_operativo_min") is not None and float(ov["tiempo_operativo_min"]) > 0) else None
     manual_paradas = float(ov["tiempo_paradas_min"]) if (ov and ov.get("tiempo_paradas_min") is not None and float(ov["tiempo_paradas_min"]) >= 0) else None
+    manual_vel = float(ov["velocidad_nominal_cj_min"]) if (ov and ov.get("velocidad_nominal_cj_min") is not None and float(ov["velocidad_nominal_cj_min"]) > 0) else None
     if ov and float(ov.get("tiempo_limpieza_min") or 0.0) > 0:
         limpieza_min = float(ov["tiempo_limpieza_min"])
     elif float(cajas_val or 0.0) > 0:
@@ -1797,6 +1809,7 @@ def _resolver_minutos_operativos_turno(lin, fecha_str, turno_code, cortes=None, 
         "zp_cargado_min": round(zp_cargado_min, 1),
         "manual_to_min": round(manual_to, 1) if manual_to is not None else None,
         "manual_paradas_min": round(manual_paradas, 1) if manual_paradas is not None else None,
+        "manual_vel_cj_min": round(manual_vel, 2) if manual_vel is not None else None,
         "observaciones": (ov.get("observaciones") or "") if ov else "",
         "actualizado_por": (ov.get("actualizado_por") or "") if ov else "",
         "origen_tiempos": origen,
@@ -1963,11 +1976,16 @@ def _calcular_productividad_operativa_turno(
     horas_op = max(1.0, to_prod_min) / 60.0
 
     # Calcular Cajas Teóricas Nominales = SUM(TO_k * Vel_Nominal_k)
-    vel_default_h = float(get_velocidad_nominal_oficial(lin, str(producto_activo or "")) or 0.0)
+    vel_oficial_h = float(get_velocidad_nominal_oficial(lin, str(producto_activo or "")) or 0.0)
+    manual_vel_min = det_t.get("manual_vel_cj_min")
+    vel_default_h = float(manual_vel_min) * 60.0 if (manual_vel_min is not None and float(manual_vel_min) > 0) else vel_oficial_h
     cortes_validos = [c for c in (cortes or []) if float(c.get("cajas_conformes") or c.get("paletas_corte") or 0) > 0]
 
     cap_eff = 0.0
-    if cortes_validos:
+    if manual_vel_min is not None and float(manual_vel_min) > 0:
+        vel_eff_h = float(manual_vel_min) * 60.0
+        cap_eff = horas_op * vel_eff_h
+    elif cortes_validos:
         vels = [float(get_velocidad_nominal_oficial(lin, str(c.get("producto") or producto_activo or "")) or vel_default_h) for c in cortes_validos]
         if len({round(v, 1) for v in vels}) <= 1:
             cap_eff = horas_op * vels[0]
@@ -1981,7 +1999,7 @@ def _calcular_productividad_operativa_turno(
         vel_eff_h = vel_default_h
         if cajas_val <= 0 and meta_t <= 0 and det_t.get("manual_to_min") is None:
             if retornar_detalle:
-                det_t.update({"vel_cj_min": round(vel_eff_h / 60.0, 2), "cap_teorica": 0.0, "tiempo_equiv_prod_min": 0.0, "tiempo_a_reportar_zp_min": 0.0, "dif_zp_min": 0.0})
+                det_t.update({"vel_cj_min": round(vel_eff_h / 60.0, 2), "vel_oficial_cj_min": round(vel_oficial_h / 60.0, 2), "cap_teorica": 0.0, "tiempo_equiv_prod_min": 0.0, "tiempo_a_reportar_zp_min": 0.0, "dif_zp_min": 0.0})
                 return 0.0, 0.0, 0.0, meta_prod_lin, det_t
             return 0.0, 0.0, 0.0, meta_prod_lin
         cap_eff = horas_op * vel_default_h
@@ -1993,6 +2011,7 @@ def _calcular_productividad_operativa_turno(
 
     det_t.update({
         "vel_cj_min": round(vel_eff_min, 2),
+        "vel_oficial_cj_min": round(vel_oficial_h / 60.0, 2),
         "cap_teorica": round(cap_eff, 1),
         "tiempo_equiv_prod_min": round(t_equiv_min, 1),
         "tiempo_a_reportar_zp_min": round(t_rep_zp, 1),
@@ -2018,10 +2037,11 @@ def guardar_reporte_tiempos_turno(
     tiempo_paradas_min=None,
     tiempo_limpieza_min=0.0,
     zp_cargado_min=0.0,
+    velocidad_nominal_cj_min=None,
     observaciones="",
     actualizado_por="Supervisor",
 ):
-    """Guarda o limpia el reporte de tiempos operativos, paradas, limpieza y ZP por línea/fecha/turno."""
+    """Guarda o limpia el reporte de tiempos operativos, paradas, limpieza, ZP y velocidad por línea/fecha/turno."""
     lin = normalizar_linea(linea)
     t_eff = "T2" if str(turno_code).upper() == "T2" else "T1"
     fecha_eff = str(fecha_str or datetime.now().strftime("%Y-%m-%d")).strip()[:10]
@@ -2033,16 +2053,20 @@ def guardar_reporte_tiempos_turno(
 
     to_val = _opt_float(tiempo_operativo_min)
     par_val = _opt_float(tiempo_paradas_min)
+    vel_val = _opt_float(velocidad_nominal_cj_min)
     if to_val is not None and to_val <= 0:
         to_val = None
     if par_val is not None and par_val < 0:
         par_val = None
+    if vel_val is not None and vel_val <= 0:
+        vel_val = None
     limp_val = max(0.0, float(tiempo_limpieza_min or 0.0))
     zp_val = max(0.0, float(zp_cargado_min or 0.0))
 
     conn = get_connection()
     try:
-        if to_val is None and par_val is None and limp_val == 0.0 and zp_val == 0.0 and not str(observaciones or "").strip():
+        _asegurar_col_vel_reporte_tiempos(conn)
+        if to_val is None and par_val is None and vel_val is None and limp_val == 0.0 and zp_val == 0.0 and not str(observaciones or "").strip():
             conn.execute(
                 "DELETE FROM reporte_tiempos_turno WHERE linea=? AND fecha=? AND turno=?",
                 (lin, fecha_eff, t_eff),
@@ -2052,18 +2076,19 @@ def guardar_reporte_tiempos_turno(
                 """
                 INSERT INTO reporte_tiempos_turno (
                     linea, fecha, turno, tiempo_operativo_min, tiempo_paradas_min,
-                    tiempo_limpieza_min, zp_cargado_min, observaciones, actualizado_por, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))
+                    tiempo_limpieza_min, zp_cargado_min, velocidad_nominal_cj_min, observaciones, actualizado_por, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))
                 ON CONFLICT(linea, fecha, turno) DO UPDATE SET
                     tiempo_operativo_min=excluded.tiempo_operativo_min,
                     tiempo_paradas_min=excluded.tiempo_paradas_min,
                     tiempo_limpieza_min=excluded.tiempo_limpieza_min,
                     zp_cargado_min=excluded.zp_cargado_min,
+                    velocidad_nominal_cj_min=excluded.velocidad_nominal_cj_min,
                     observaciones=excluded.observaciones,
                     actualizado_por=excluded.actualizado_por,
                     updated_at=datetime('now', 'localtime')
                 """,
-                (lin, fecha_eff, t_eff, to_val, par_val, limp_val, zp_val, str(observaciones or "").strip(), str(actualizado_por or "Supervisor").strip()),
+                (lin, fecha_eff, t_eff, to_val, par_val, limp_val, zp_val, vel_val, str(observaciones or "").strip(), str(actualizado_por or "Supervisor").strip()),
             )
         conn.commit()
     finally:
@@ -2092,7 +2117,9 @@ def get_resumen_reporte_tiempos(fecha_str=None, turno_filtro=None):
                 "producto_activo": h.get("producto_activo") or "",
                 "cajas_turno": h["cajas_turno"],
                 "meta_cajas_turno": h["meta_cajas_turno"],
-                "vel_cj_min": round(float(h.get("cadencia_nom") or 0) / 60.0, 2),
+                "vel_cj_min": round(float(h.get("vel_cj_min") or (float(h.get("cadencia_nom") or 0) / 60.0)), 2),
+                "vel_oficial_cj_min": round(float(h.get("vel_oficial_cj_min") or (float(h.get("cadencia_nom") or 0) / 60.0)), 2),
+                "manual_vel_cj_min": h.get("manual_vel_cj_min"),
                 "vel_cj_h": h.get("cadencia_nom") or 0,
                 "to_bruto_min": h.get("to_bruto_min", 0.0),
                 "tiempo_operativo_min": h.get("tiempo_operativo_min", 0.0),
@@ -5573,9 +5600,8 @@ def get_cat_cpp_linea(linea, turno_filtro=None, fecha_str=None):
     else:
         cajas_semana = max(cajas_semana, cajas_turno)
 
-    # CAT: Cumplimiento Acumulado del Turno (limitado estrictamente al 100%)
-    cat_pct = round((cajas_turno / meta_cajas_turno) * 100.0, 1) if meta_cajas_turno > 0 else 0.0
-    cat_pct = min(100.0, max(0.0, cat_pct))
+    # CAT: Cumplimiento Acumulado del Turno = (Cajas Reportadas / Meta Plan Semanal) * 100 (sin tope de 100%)
+    cat_pct = max(0.0, round((cajas_turno / meta_cajas_turno) * 100.0, 1)) if meta_cajas_turno > 0 else 0.0
     # CPP: Cumplimiento del Plan Programado Semanal (frente a la meta semanal total de la línea)
     meta_sem_target = meta_semana_total if meta_semana_total > 0 else (meta_semana_a_la_fecha if meta_semana_a_la_fecha > 0 else (meta_cajas_dia * 5))
     cpp_pct = round((cajas_semana / meta_sem_target) * 100.0, 1) if meta_sem_target > 0 else 0.0
@@ -5962,7 +5988,7 @@ def get_kpis_gerencia(turno_filtro=None, fecha_str=None):
             "estado": estado,
             "badge": prog_info["badge"],
             "motivo": prog_info["motivo"],
-            "cat_pct": min(100.0, max(0.0, float(cat_cpp["cat_pct"] or 0.0))),
+            "cat_pct": max(0.0, float(cat_cpp["cat_pct"] or 0.0)),
             "cpp_pct": min(100.0, max(0.0, float(cat_cpp["cpp_pct"] or 0.0))),
             "cumplimiento_pct": cumpl_lin,
             "productividad_pct": prod_linea,
@@ -5979,6 +6005,9 @@ def get_kpis_gerencia(turno_filtro=None, fecha_str=None):
             "zp_cargado_min": det_tiempos.get("zp_cargado_min", 0.0),
             "manual_to_min": det_tiempos.get("manual_to_min"),
             "manual_paradas_min": det_tiempos.get("manual_paradas_min"),
+            "manual_vel_cj_min": det_tiempos.get("manual_vel_cj_min"),
+            "vel_cj_min": det_tiempos.get("vel_cj_min", round(cadencia_nom / 60.0, 2)),
+            "vel_oficial_cj_min": det_tiempos.get("vel_oficial_cj_min", round(cadencia_nom / 60.0, 2)),
             "cap_teorica_cajas": det_tiempos.get("cap_teorica", 0.0),
             "tiempo_equiv_prod_min": det_tiempos.get("tiempo_equiv_prod_min", 0.0),
             "tiempo_a_reportar_zp_min": det_tiempos.get("tiempo_a_reportar_zp_min", 0.0),
@@ -8992,6 +9021,8 @@ def get_kpis_linea_manual(linea="L1", turno_filtro=None, fecha_str=None):
         c["cajas_acumuladas"] = acum_c
         c["paletas_acumuladas"] = acum_p
         c["cajas_conformes"] = caj_i
+        c["cumplimiento_corte_pct"] = round((caj_i / meta_cajas) * 100.0, 1) if meta_cajas > 0 else 0.0
+        c["cumplimiento_acum_pct"] = round((acum_c / meta_cajas) * 100.0, 1) if meta_cajas > 0 else 0.0
 
         ts = str(c.get("timestamp") or "")
         h_lbl = ts[11:16] if len(ts) >= 16 else f"0{idx+8}:00"
@@ -9119,7 +9150,7 @@ def get_kpis_linea_manual(linea="L1", turno_filtro=None, fecha_str=None):
         "cajas_esperadas": cajas_esperadas,
         "delta_cajas": delta_cajas,
         "cumplimiento_pct": cumplimiento_pct,
-        "cat_pct": min(100.0, max(0.0, float(cumplimiento_pct))),
+        "cat_pct": max(0.0, float(cumplimiento_pct)),
         "cpp_pct": min(100.0, max(0.0, float(cat_cpp_cc["cpp_pct"] or 0.0))),
         "cajas_camara": cat_cpp_cc.get("cajas_camara"),
         "cajas_tickets": cajas_totales,

@@ -2255,9 +2255,11 @@ def api_reporte_tiempos():
                         tiempo_paradas_min=it.get("tiempo_paradas_min"),
                         tiempo_limpieza_min=it.get("tiempo_limpieza_min", 0.0),
                         zp_cargado_min=it.get("zp_cargado_min", 0.0),
+                        velocidad_nominal_cj_min=it.get("velocidad_nominal_cj_min"),
                         observaciones=it.get("observaciones", ""),
                         actualizado_por=u_act,
                     )
+                _KPI_CACHE.clear()
                 return jsonify(res or get_resumen_reporte_tiempos(fecha_str=fecha, turno_filtro=turno))
             res = guardar_reporte_tiempos_turno(
                 linea=data.get("linea"),
@@ -2267,9 +2269,11 @@ def api_reporte_tiempos():
                 tiempo_paradas_min=data.get("tiempo_paradas_min"),
                 tiempo_limpieza_min=data.get("tiempo_limpieza_min", 0.0),
                 zp_cargado_min=data.get("zp_cargado_min", 0.0),
+                velocidad_nominal_cj_min=data.get("velocidad_nominal_cj_min"),
                 observaciones=data.get("observaciones", ""),
                 actualizado_por=u_act,
             )
+            _KPI_CACHE.clear()
             return jsonify(res)
         except Exception as e:
             return jsonify({"success": False, "error": str(e)}), 400
