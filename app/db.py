@@ -1528,7 +1528,7 @@ def get_velocidad_nominal_oficial(linea="L4", producto=None):
     if base and base.get("vel_nominal_bph") and base.get("unidades_por_caja"):
         return round(float(base["vel_nominal_bph"]) / max(1, int(base["unidades_por_caja"])), 2)
     lin = normalizar_linea(linea)
-    defaults_cj_h = {"L1": 825.0, "L2": 1042.0, "L3": 840.0, "L4": 1083.0}
+    defaults_cj_h = {"L1": 825.0, "L2": 1042.0, "L3": 840.0, "L4": 1080.0}
     return float(defaults_cj_h.get(lin, 825.0))
 
 
@@ -2006,7 +2006,8 @@ def _calcular_productividad_operativa_turno(
 
     vel_eff_min = vel_eff_h / 60.0
     t_equiv_min = (cajas_val / vel_eff_min) if (cajas_val > 0 and vel_eff_min > 0) else 0.0
-    t_rep_zp = max(0.0, to_min - t_equiv_min - float(det_t["limpieza_min"])) if cajas_val > 0 else max(0.0, to_min - float(det_t["limpieza_min"]))
+    # Fórmula exacta REPORTE!AC / AE: T. A REPOR = TO - (PROD * TO) - LIMPIEZA (permite negativo si > 100%)
+    t_rep_zp = (to_prod_min - t_equiv_min - float(det_t["limpieza_min"])) if cajas_val > 0 else max(0.0, to_prod_min - float(det_t["limpieza_min"]))
     dif_zp = t_rep_zp - float(det_t["zp_cargado_min"])
 
     det_t.update({
@@ -2023,7 +2024,8 @@ def _calcular_productividad_operativa_turno(
             return 0.0, float(cap_eff), round(horas_op, 2), meta_prod_lin, det_t
         return 0.0, float(cap_eff), round(horas_op, 2), meta_prod_lin
 
-    prod_pct = min(100.0, max(0.0, round((cajas_val / cap_eff) * 100.0, 1)))
+    # Fórmula exacta REPORTE!X / Y / Z y DIARIO!H: Cajas / (TO * Vel_cj_min) * 100 (sin tope de 100%)
+    prod_pct = max(0.0, round((cajas_val / cap_eff) * 100.0, 2))
     if retornar_detalle:
         return prod_pct, float(cap_eff), round(horas_op, 2), meta_prod_lin, det_t
     return prod_pct, float(cap_eff), round(horas_op, 2), meta_prod_lin
@@ -2991,14 +2993,14 @@ def sembrar_catalogo_y_plan_inicial_db():
         "123517":  (25008, 65.0),   # L2 600ml x24 -> 1042 cj/h (416.8 bpm), Obj 65%
         "95722":   (14004, 65.0),   # L2 1.5L x12  -> 1167 cj/h (233.4 bpm), Obj 65%
         "95723":   (1680,  75.0),   # L3 5L x2     -> 840 cj/h (28.0 bpm), Obj 75%
-        "1016691": (12996, 49.0),   # L4 Sparkling 500ml x12 -> 1083 cj/h (216.6 bpm), Obj 49%
-        "1016692": (12996, 49.0),   # L4 Limón 500ml x12     -> 1083 cj/h, Obj 49%
-        "1017031": (12996, 49.0),   # L4 Toronja 500ml x12   -> 1083 cj/h, Obj 49%
-        "1017662": (12996, 49.0),   # L4 Naranja 500ml x12   -> 1083 cj/h, Obj 49%
-        "1018262": (12996, 49.0),   # L4 Coco 500ml x12      -> 1083 cj/h, Obj 49%
-        "1017271": (14004, 49.0),   # L4 Sparkling 1000ml x12 -> 1167 cj/h (233.4 bpm), Obj 49%
-        "1017272": (7002,  49.0),   # L4 Limón 1000ml x6      -> 1167 cj/h (116.7 bpm), Obj 49%
-        "1017273": (7002,  49.0),   # L4 Toronja 1000ml x6    -> 1167 cj/h (116.7 bpm), Obj 49%
+        "1016691": (12960, 49.0),   # L4 Sparkling 500ml x12 -> 1080 cj/h (18.00 cj/min · DATA!D9), Obj 49%
+        "1016692": (12960, 49.0),   # L4 Limón 500ml x12     -> 1080 cj/h (18.00 cj/min · DATA!D11), Obj 49%
+        "1017031": (12960, 49.0),   # L4 Toronja 500ml x12   -> 1080 cj/h (18.00 cj/min · DATA!D12), Obj 49%
+        "1017662": (12960, 49.0),   # L4 Naranja 500ml x12   -> 1080 cj/h (18.00 cj/min · DATA!D10), Obj 49%
+        "1018262": (12960, 49.0),   # L4 Coco 500ml x12      -> 1080 cj/h (18.00 cj/min · DATA!D9), Obj 49%
+        "1017271": (6480,  49.0),   # L4 Sparkling 1L x6     -> 1080 cj/h (18.00 cj/min · DATA!D13), Obj 49%
+        "1017272": (6480,  49.0),   # L4 Limón 1L x6         -> 1080 cj/h (18.00 cj/min · DATA!D14), Obj 49%
+        "1017273": (6480,  49.0),   # L4 Toronja 1L x6       -> 1080 cj/h (18.00 cj/min · DATA!D15), Obj 49%
     }
     sku_specs_oficiales = {
         # sku: (formato, cpp, unid_cj, vel_bph, vel_bpm, obj_pct, cj_h_base, pal_h_base, m_t1_cj, m_t1_pal, m_t2_cj, m_t2_pal, m_dia_cj, m_dia_pal)
@@ -3006,14 +3008,14 @@ def sembrar_catalogo_y_plan_inicial_db():
         "123517":  ("600 ml",  66, 24, 25008, 416.8, 65.0, 677.30, 10.26, 5757,  87, 5418,  82, 11175, 169),
         "95722":   ("1.5 L",   55, 12, 14004, 233.4, 65.0, 758.55, 13.79, 6448, 117, 6068, 110, 12516, 228),
         "95723":   ("5 Litros",63,  2,  1680,  28.0, 75.0, 630.00, 10.00, 5355,  85, 5040,  80, 10395, 165),
-        "1016691": ("500 ml",  90, 12, 12996, 216.6, 49.0, 530.67,  5.90, 4511,  50, 4245,  47,  8756,  97),
-        "1016692": ("500 ml",  90, 12, 12996, 216.6, 49.0, 530.67,  5.90, 4511,  50, 4245,  47,  8756,  97),
-        "1017031": ("500 ml",  90, 12, 12996, 216.6, 49.0, 530.67,  5.90, 4511,  50, 4245,  47,  8756,  97),
-        "1017662": ("500 ml",  90, 12, 12996, 216.6, 49.0, 530.67,  5.90, 4511,  50, 4245,  47,  8756,  97),
-        "1018262": ("500 ml",  90, 12, 12996, 216.6, 49.0, 530.67,  5.90, 4511,  50, 4245,  47,  8756,  97),
-        "1017271": ("1.0 L",   54, 12, 14004, 233.4, 49.0, 571.83, 10.59, 4861,  90, 4575,  85,  9435, 175),
-        "1017272": ("1.0 L",   54,  6,  7002, 116.7, 49.0, 571.83, 10.59, 4861,  90, 4575,  85,  9435, 175),
-        "1017273": ("1.0 L",   54,  6,  7002, 116.7, 49.0, 571.83, 10.59, 4861,  90, 4575,  85,  9435, 175),
+        "1016691": ("500 ml",  90, 12, 12960, 216.0, 49.0, 529.20,  5.88, 4498,  50, 4234,  47,  8732,  97),
+        "1016692": ("500 ml",  90, 12, 12960, 216.0, 49.0, 529.20,  5.88, 4498,  50, 4234,  47,  8732,  97),
+        "1017031": ("500 ml",  90, 12, 12960, 216.0, 49.0, 529.20,  5.88, 4498,  50, 4234,  47,  8732,  97),
+        "1017662": ("500 ml",  90, 12, 12960, 216.0, 49.0, 529.20,  5.88, 4498,  50, 4234,  47,  8732,  97),
+        "1018262": ("500 ml",  90, 12, 12960, 216.0, 49.0, 529.20,  5.88, 4498,  50, 4234,  47,  8732,  97),
+        "1017271": ("1.0 L",   54,  6,  6480, 108.0, 49.0, 529.20,  9.80, 4498,  83, 4234,  78,  8732, 162),
+        "1017272": ("1.0 L",   54,  6,  6480, 108.0, 49.0, 529.20,  9.80, 4498,  83, 4234,  78,  8732, 162),
+        "1017273": ("1.0 L",   54,  6,  6480, 108.0, 49.0, 529.20,  9.80, 4498,  83, 4234,  78,  8732, 162),
     }
     try:
         conn = get_connection()
@@ -5965,7 +5967,7 @@ def get_kpis_gerencia(turno_filtro=None, fecha_str=None):
         )
         cajas_dia_lin = cajas_lin + cajas_other
         cap_dia_lin = (cap_lin if cajas_lin > 0 else 0.0) + (cap_other if cajas_other > 0 else 0.0)
-        prod_dia_lin = min(100.0, max(0.0, round((cajas_dia_lin / cap_dia_lin) * 100.0, 1))) if (cajas_dia_lin > 0 and cap_dia_lin > 0) else 0.0
+        prod_dia_lin = max(0.0, round((cajas_dia_lin / cap_dia_lin) * 100.0, 2)) if (cajas_dia_lin > 0 and cap_dia_lin > 0) else 0.0
         if cajas_dia_lin > 0 and cap_dia_lin > 0:
             total_cajas_dia_prod += cajas_dia_lin
             total_capacidad_teorica_dia += cap_dia_lin
@@ -6083,24 +6085,9 @@ def get_kpis_gerencia(turno_filtro=None, fecha_str=None):
         for lc in lineas_config
     )
 
-    # CAT Global (Turno y Día): topa cada línea al 100% de su propia meta antes de sumar,
-    # evitando que sobreproducción en una línea compense el faltante de otra.
-    cajas_cat_dia_cap = sum(
-        min(
-            float(cajas_dia_por_linea.get(lc["codigo"], 0)),
-            float(plan_ger.get("lineas", {}).get(lc["codigo"], {}).get("totales_cajas", {}).get(fecha_str, 0)),
-        )
-        for lc in lineas_config
-        if float(plan_ger.get("lineas", {}).get(lc["codigo"], {}).get("totales_cajas", {}).get(fecha_str, 0)) > 0
-    )
-    cajas_cat_turno_cap = sum(
-        min(float(h.get("cajas_turno") or 0), float(h.get("meta_cajas_turno") or 0))
-        for h in hubs
-        if float(h.get("meta_cajas_turno") or 0) > 0
-    )
-
-    cat_global_dia = min(100.0, max(0.0, round((cajas_cat_dia_cap / meta_total_cajas_dia) * 100.0, 1) if meta_total_cajas_dia > 0 else 0.0))
-    cat_global_turno = min(100.0, max(0.0, round((cajas_cat_turno_cap / meta_total_cajas_t) * 100.0, 1) if meta_total_cajas_t > 0 else 0.0))
+    # Cumplimiento Global (DIARIO!G25 / SEMANAL!G25 / MENSUAL!G25): Total Cajas Producidas / Total Cajas Plan * 100 (sin tope de 100%)
+    cat_global_dia = max(0.0, round((total_cajas_dia / meta_total_cajas_dia) * 100.0, 2)) if meta_total_cajas_dia > 0 else 0.0
+    cat_global_turno = max(0.0, round((total_cajas_t / meta_total_cajas_t) * 100.0, 2)) if meta_total_cajas_t > 0 else 0.0
 
     tf_up = str(turno_filtro or "").strip().upper()
     if tf_up in ("T1", "T2", "1", "2") or "MAÑANA" in tf_up or "TARDE" in tf_up:
@@ -6112,12 +6099,11 @@ def get_kpis_gerencia(turno_filtro=None, fecha_str=None):
         cat_global = cat_global_dia
         cajas_cat_display = total_cajas_dia
         meta_cat_display = meta_total_cajas_dia
-    cpp_global = round((total_cajas_sem / meta_total_cajas_sem) * 100.0, 1) if meta_total_cajas_sem > 0 else 0.0
-    cpp_global = min(100.0, max(0.0, cpp_global))
+    cpp_global = max(0.0, round((total_cajas_sem / meta_total_cajas_sem) * 100.0, 2)) if meta_total_cajas_sem > 0 else 0.0
 
-    # Productividad Global consolidada (Turno y Día completo T1+T2)
-    prod_global_turno = min(100.0, max(0.0, round((total_cajas_alimentando / total_capacidad_teorica) * 100.0, 1))) if (total_capacidad_teorica > 0 and total_cajas_alimentando > 0) else 0.0
-    prod_global_dia = min(100.0, max(0.0, round((total_cajas_dia_prod / total_capacidad_teorica_dia) * 100.0, 1))) if (total_capacidad_teorica_dia > 0 and total_cajas_dia_prod > 0) else 0.0
+    # Productividad Global consolidada (DIARIO!H25 / SEMANAL!H25 / MENSUAL!H25): E25 / SUM(TO_k * Vel_k) * 100 (sin tope de 100%)
+    prod_global_turno = max(0.0, round((total_cajas_alimentando / total_capacidad_teorica) * 100.0, 2)) if (total_capacidad_teorica > 0 and total_cajas_alimentando > 0) else 0.0
+    prod_global_dia = max(0.0, round((total_cajas_dia_prod / total_capacidad_teorica_dia) * 100.0, 2)) if (total_capacidad_teorica_dia > 0 and total_cajas_dia_prod > 0) else 0.0
     if tf_up in ("T1", "T2", "1", "2") or "MAÑANA" in tf_up or "TARDE" in tf_up:
         prod_global = prod_global_turno
     else:

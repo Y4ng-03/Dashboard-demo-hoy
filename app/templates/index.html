@@ -14328,7 +14328,7 @@ async function refreshManualLine(linea) {
 
     const catLinea = estaParadaMan ? 0.0 : Math.max(0.0, Number(data.cat_pct != null ? data.cat_pct : cumplPct));
     const cppLinea = estaParadaMan ? 0.0 : Math.min(100.0, Math.max(0.0, Number(data.cpp_pct != null ? data.cpp_pct : 0.0)));
-    const prodLinea = estaParadaMan ? 0.0 : Math.min(100.0, Math.max(0.0, Number(data.productividad_pct != null ? data.productividad_pct : 0.0)));
+    const prodLinea = estaParadaMan ? 0.0 : Math.max(0.0, Number(data.productividad_pct != null ? data.productividad_pct : 0.0));
     const fillLinea = estaParadaMan ? 0.0 : Math.min(100.0, Math.max(0.0, Number(cajasTot === 0 ? 0.0 : (data.fill_rate_pct != null ? data.fill_rate_pct : catLinea))));
     const metaProdMan = Number(data.meta_productividad_pct != null ? data.meta_productividad_pct : (linea === 'L1' ? 71.0 : (linea === 'L2' ? 65.0 : 75.0)));
 
@@ -18525,9 +18525,9 @@ function recalcularFilaReporteTiempos(idx) {
   const velMin = (velStr !== '' && velStr != null && parseFloat(velStr) > 0) ? parseFloat(velStr) : velOf;
   const cajas = Number(row.cajas_turno || 0);
   const capTeo = toProdEff * velMin;
-  const prodPct = (cajas > 0 && capTeo > 0) ? Math.min(100, Math.max(0, (cajas / capTeo) * 100)) : 0;
+  const prodPct = (cajas > 0 && capTeo > 0) ? Math.max(0, (cajas / capTeo) * 100) : 0;
   const tEquiv = (cajas > 0 && velMin > 0) ? (cajas / velMin) : 0;
-  const tZpRep = Math.max(0, toNetoEff - tEquiv - limpEff);
+  const tZpRep = (cajas > 0) ? (toProdEff - tEquiv - limpEff) : Math.max(0, toNetoEff - limpEff);
 
   row._calc_cajas = cajas;
   row._calc_cap = capTeo;
@@ -18552,7 +18552,7 @@ function recalcularFilaReporteTiempos(idx) {
       sumCap += Number(r._calc_cap || 0);
     }
   });
-  const gProd = sumCap > 0 ? Math.min(100, (sumCaj / sumCap) * 100) : 0;
+  const gProd = sumCap > 0 ? Math.max(0, (sumCaj / sumCap) * 100) : 0;
   const elG = document.getElementById('rt-global-prod');
   const elGC = document.getElementById('rt-global-cajas');
   if (elG) {
